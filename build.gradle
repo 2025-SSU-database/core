@@ -56,3 +56,15 @@ tasks.named('asciidoctor') {
 	inputs.dir snippetsDir
 	dependsOn test
 }
+
+// Development mode configuration
+bootRun {
+	args = ['--spring.profiles.active=dev']
+}
+
+// Boot JAR configuration for different profiles
+bootJar {
+	archiveBaseName = 'core'
+	archiveVersion = ''
+	archiveClassifier = ''
+}

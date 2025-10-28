@@ -28,8 +28,8 @@ USER spring:spring
 # Copy built jar from build stage
 COPY --from=build /app/build/libs/*.jar app.jar
 
-# Expose port
-EXPOSE 8080
+# Expose port (default dev mode uses 8081, prod uses 8080)
+EXPOSE 8081
 
-# Run application
-ENTRYPOINT ["java", "-jar", "app.jar"]
+# Run application with dev profile by default
+ENTRYPOINT ["java", "-jar", "app.jar", "--spring.profiles.active=dev"]
