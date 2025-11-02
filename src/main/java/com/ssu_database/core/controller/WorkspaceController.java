@@ -1,0 +1,93 @@
+package com.ssu_database.core.controller;
+
+import com.ssu_database.core.dto.request.WorkspaceCreateRequest;
+import com.ssu_database.core.dto.response.SubdomainCheckResponse;
+import com.ssu_database.core.dto.response.WorkspaceResponse;
+import com.ssu_database.core.service.WorkspaceService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/workspaces")
+@RequiredArgsConstructor
+public class WorkspaceController {
+
+    private final WorkspaceService workspaceService;
+
+    /**
+     * 서브도메인 중복 체크
+     * GET /api/workspaces/check-subdomain?subdomain=myworkspace
+     */
+    @GetMapping("/check-subdomain")
+    public ResponseEntity<SubdomainCheckResponse> checkSubdomain(
+            @RequestParam String subdomain) {
+        return ResponseEntity.ok(workspaceService.checkSubdomainAvailability(subdomain));
+    }
+
+    /**
+     * 워크스페이스 생성
+     * POST /api/workspaces
+     *
+     * TODO: JWT 토큰에서 userId를 추출하도록 수정 필요
+     * 현재는 임시로 요청 헤더에서 userId를 받음
+     */
+    @PostMapping
+    public ResponseEntity<WorkspaceResponse> createWorkspace(
+            @RequestHeader("X-User-Id") Long userId,  // TODO: JWT 토큰에서 추출하도록 변경
+            @Valid @RequestBody WorkspaceCreateRequest request) {
+        WorkspaceResponse response = workspaceService.create(userId, request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    /**
+     * 워크스페이스 ID로 조회
+     * GET /api/workspaces/{workspaceId}
+     */
+    @GetMapping("/{workspaceId}")
+    public ResponseEntity<WorkspaceResponse> getWorkspace(
+            @PathVariable String workspaceId) {
+        return ResponseEntity.ok(workspaceService.findById(workspaceId));
+    }
+
+    /**
+     * 서브도메인으로 워크스페이스 조회
+     * GET /api/workspaces/subdomain/{subdomain}
+     */
+    @GetMapping("/subdomain/{subdomain}")
+    public ResponseEntity<WorkspaceResponse> getWorkspaceBySubdomain(
+            @PathVariable String subdomain) {
+        return ResponseEntity.ok(workspaceService.findBySubdomain(subdomain));
+    }
+
+    /**
+     * 사용자가 속한 워크스페이스 목록 조회
+     * GET /api/workspaces/my
+     *
+     * TODO: JWT 토큰에서 userId를 추출하도록 수정 필요
+     */
+    @GetMapping("/my")
+    public ResponseEntity<List<WorkspaceResponse>> getMyWorkspaces(
+            @RequestHeader("X-User-Id") Long userId) {  // TODO: JWT 토큰에서 추출하도록 변경
+        return ResponseEntity.ok(workspaceService.getUserWorkspaces(userId));
+    }
+
+    /**
+     * 워크스페이스 삭제 (OWNER만 가능)
+     * DELETE /api/workspaces/{workspaceId}
+     *
+     * TODO: JWT 토큰에서 userId를 추출하도록 수정 필요
+     */
+    @DeleteMapping("/{workspaceId}")
+    public ResponseEntity<Void> deleteWorkspace(
+            @PathVariable String workspaceId,
+            @RequestHeader("X-User-Id") Long userId) {  // TODO: JWT 토큰에서 추출하도록 변경
+        workspaceService.delete(workspaceId, userId);
+        return ResponseEntity.noContent().build();
+    }
+}
+

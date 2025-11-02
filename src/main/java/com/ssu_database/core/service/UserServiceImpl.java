@@ -1,6 +1,117 @@
 package com.ssu_database.core.service;
 
+import com.ssu_database.core.domain.User;
+import com.ssu_database.core.dto.request.UserCreateRequest;
+import com.ssu_database.core.dto.request.UserUpdateRequest;
+import com.ssu_database.core.dto.response.UserResponse;
+import com.ssu_database.core.exception.ErrorCode;
+import com.ssu_database.core.exception.custom.DuplicateEntityException;
+import com.ssu_database.core.exception.custom.EntityNotFoundException;
+import com.ssu_database.core.repository.UserRepository;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
 public class UserServiceImpl implements UserService {
 
+    private final UserRepository userRepository;
 
+    @Override
+    public UserResponse findById(Long id) {
+        log.debug("사용자 조회 요청: id={}", id);
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException(ErrorCode.USER_NOT_FOUND));
+        return UserResponse.from(user);
+    }
+
+    @Override
+    public UserResponse findByEmail(String email) {
+        log.debug("이메일로 사용자 조회: email={}", email);
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new EntityNotFoundException(ErrorCode.USER_NOT_FOUND));
+        return UserResponse.from(user);
+    }
+
+    @Override
+    @Transactional
+    public UserResponse create(UserCreateRequest request) {
+        log.info("사용자 생성 요청: email={}", request.getEmail());
+
+        // 이메일 중복 체크
+        if (userRepository.existsByEmail(request.getEmail())) {
+            throw new DuplicateEntityException(ErrorCode.DUPLICATE_EMAIL);
+        }
+
+        // Cognito User ID 중복 체크
+        if (userRepository.existsByCognitoUserId(request.getCognitoUserId())) {
+            throw new DuplicateEntityException(ErrorCode.DUPLICATE_COGNITO_USER_ID);
+        }
+
+        User user = User.builder()
+                .email(request.getEmail())
+                .name(request.getName())
+                .cognitoUserId(request.getCognitoUserId())
+                .avatarUrl(request.getAvatarUrl())
+                .preferredLanguage(request.getPreferredLanguage())
+                .build();
+
+        User savedUser = userRepository.save(user);
+        log.info("사용자 생성 완료: id={}, email={}", savedUser.getId(), savedUser.getEmail());
+
+        return UserResponse.from(savedUser);
+    }
+
+    @Override
+    @Transactional
+    public UserResponse update(Long id, UserUpdateRequest request) {
+        log.info("사용자 정보 수정 요청: id={}", id);
+
+        User existingUser = userRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException(ErrorCode.USER_NOT_FOUND));
+
+        // 이메일 변경 시 중복 체크 (더 안전한 방식)
+        if (request.getEmail() != null && !existingUser.getEmail().equals(request.getEmail())) {
+            userRepository.findByEmail(request.getEmail())
+                    .ifPresent(user -> {
+                        if (!user.getId().equals(id)) {
+                            throw new DuplicateEntityException(ErrorCode.DUPLICATE_EMAIL);
+                        }
+                    });
+            existingUser.setEmail(request.getEmail());
+        }
+
+        // 부분 업데이트 지원 (null이 아닌 값만 업데이트)
+        if (request.getName() != null) {
+            existingUser.setName(request.getName());
+        }
+        if (request.getAvatarUrl() != null) {
+            existingUser.setAvatarUrl(request.getAvatarUrl());
+        }
+        if (request.getPreferredLanguage() != null) {
+            existingUser.setPreferredLanguage(request.getPreferredLanguage());
+        }
+
+        log.info("사용자 정보 수정 완료: id={}", id);
+
+        return UserResponse.from(existingUser);
+    }
+
+    @Override
+    @Transactional
+    public void delete(Long id) {
+        log.info("사용자 삭제 요청: id={}", id);
+
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException(ErrorCode.USER_NOT_FOUND));
+
+        // @SQLDelete에 의해 자동으로 UPDATE users SET deleted_at = ... 실행
+        userRepository.delete(user);
+
+        log.info("사용자 삭제 완료: id={}", id);
+    }
 }

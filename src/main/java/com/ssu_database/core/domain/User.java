@@ -1,11 +1,10 @@
 package com.ssu_database.core.domain;
 
 import jakarta.persistence.*;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.*;
+import org.hibernate.annotations.SQLDelete;
+import org.hibernate.annotations.Where;
 
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.ArrayList;
 
@@ -13,7 +12,11 @@ import java.util.ArrayList;
 @Table(name = "users")
 @Getter @Setter
 @NoArgsConstructor
-public class User{
+@AllArgsConstructor
+@Builder
+@Where(clause = "deleted_at IS NULL")
+@SQLDelete(sql = "UPDATE users SET deleted_at = CURRENT_TIMESTAMP WHERE id = ?")
+public class User extends BaseTimeEntity{
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -32,43 +35,30 @@ public class User{
     private String avatarUrl;
 
     @Column(name = "preferred_language", length = 10)
-    private String preferredLanguage = "en";
-
-    @Column(name = "created_at", nullable = false, updatable = false)
-    private LocalDateTime createdAt;
-
-    @Column(name = "updated_at", nullable = false)
-    private LocalDateTime updatedAt;
-
-    @Column(name = "deleted_at")
-    private LocalDateTime deletedAt;
+    private String preferredLanguage;
 
     @OneToMany(mappedBy = "user")
+    @Builder.Default
     private List<WorkspaceMember> workspaceMembers = new ArrayList<>();
 
     @OneToMany(mappedBy = "user")
+    @Builder.Default
     private List<ProjectMember> projectMembers = new ArrayList<>();
 
     @OneToMany(mappedBy = "productOwner")
+    @Builder.Default
     private List<Project> ownedProjects = new ArrayList<>();
 
     @OneToMany(mappedBy = "uploadedBy")
+    @Builder.Default
     private List<ProjectDocument> uploadedDocuments = new ArrayList<>();
 
     @OneToMany(mappedBy = "user")
+    @Builder.Default
     private List<ActivityLog> activityLogs = new ArrayList<>();
 
     @OneToMany(mappedBy = "user")
+    @Builder.Default
     private List<DocumentParticipant> documentParticipants = new ArrayList<>();
 
-    @PrePersist
-    protected void onCreate() {
-        createdAt = LocalDateTime.now();
-        updatedAt = LocalDateTime.now();
-    }
-
-    @PreUpdate
-    protected void onUpdate() {
-        updatedAt = LocalDateTime.now();
-    }
 }

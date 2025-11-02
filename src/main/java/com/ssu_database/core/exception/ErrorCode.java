@@ -1,0 +1,53 @@
+package com.ssu_database.core.exception;
+
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+
+@Getter
+@RequiredArgsConstructor
+public enum ErrorCode {
+    // Common (공통)
+    INVALID_INPUT_VALUE(HttpStatus.BAD_REQUEST, "C001", "잘못된 입력값입니다."),
+    METHOD_NOT_ALLOWED(HttpStatus.METHOD_NOT_ALLOWED, "C002", "허용되지 않은 메서드입니다."),
+    INTERNAL_SERVER_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "C003", "서버 오류가 발생했습니다."),
+    INVALID_TYPE_VALUE(HttpStatus.BAD_REQUEST, "C004", "잘못된 타입입니다."),
+    ACCESS_DENIED(HttpStatus.FORBIDDEN, "C005", "접근 권한이 없습니다."),
+
+    // User (사용자)
+    USER_NOT_FOUND(HttpStatus.NOT_FOUND, "U001", "사용자를 찾을 수 없습니다."),
+    DUPLICATE_EMAIL(HttpStatus.CONFLICT, "U002", "이미 사용중인 이메일입니다."),
+    DUPLICATE_COGNITO_USER_ID(HttpStatus.CONFLICT, "U003", "이미 존재하는 Cognito User ID입니다."),
+
+    // Workspace (워크스페이스)
+    WORKSPACE_NOT_FOUND(HttpStatus.NOT_FOUND, "W001", "워크스페이스를 찾을 수 없습니다."),
+    WORKSPACE_ACCESS_DENIED(HttpStatus.FORBIDDEN, "W002", "워크스페이스 접근 권한이 없습니다."),
+    WORKSPACE_MEMBER_NOT_FOUND(HttpStatus.NOT_FOUND, "W003", "워크스페이스 멤버를 찾을 수 없습니다."),
+    DUPLICATE_SUBDOMAIN(HttpStatus.CONFLICT, "W004", "이미 사용중인 서브도메인입니다."),
+
+    // Project (프로젝트)
+    PROJECT_NOT_FOUND(HttpStatus.NOT_FOUND, "P001", "프로젝트를 찾을 수 없습니다."),
+    PROJECT_ACCESS_DENIED(HttpStatus.FORBIDDEN, "P002", "프로젝트 접근 권한이 없습니다."),
+    PROJECT_MEMBER_NOT_FOUND(HttpStatus.NOT_FOUND, "P003", "프로젝트 멤버를 찾을 수 없습니다."),
+
+    // Sprint (스프린트)
+    SPRINT_NOT_FOUND(HttpStatus.NOT_FOUND, "S001", "스프린트를 찾을 수 없습니다."),
+    SPRINT_ALREADY_ACTIVE(HttpStatus.CONFLICT, "S002", "이미 활성화된 스프린트가 있습니다."),
+    SPRINT_CANNOT_DELETE_ACTIVE(HttpStatus.BAD_REQUEST, "S003", "활성화된 스프린트는 삭제할 수 없습니다."),
+
+    // Backlog (백로그)
+    BACKLOG_NOT_FOUND(HttpStatus.NOT_FOUND, "B001", "백로그를 찾을 수 없습니다."),
+    BACKLOG_ALREADY_ASSIGNED(HttpStatus.CONFLICT, "B002", "이미 스프린트에 할당된 백로그입니다."),
+
+    // Document (문서)
+    DOCUMENT_NOT_FOUND(HttpStatus.NOT_FOUND, "D001", "문서를 찾을 수 없습니다."),
+    DOCUMENT_ACCESS_DENIED(HttpStatus.FORBIDDEN, "D002", "문서 접근 권한이 없습니다."),
+
+    // Job (직무)
+    JOB_NOT_FOUND(HttpStatus.NOT_FOUND, "J001", "직무를 찾을 수 없습니다.");
+
+    private final HttpStatus status;
+    private final String code;
+    private final String message;
+}
+

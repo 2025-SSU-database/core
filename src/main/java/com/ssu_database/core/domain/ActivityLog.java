@@ -5,13 +5,12 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-import java.time.LocalDateTime;
-
 @Entity
 @Table(name = "activity_logs")
 @Getter @Setter
 @NoArgsConstructor
-public class ActivityLog {
+public class ActivityLog extends BaseCreatedEntity {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -41,12 +40,4 @@ public class ActivityLog {
 
     @Column(name = "user_agent", columnDefinition = "TEXT")
     private String userAgent;
-
-    @Column(name = "created_at", nullable = false)
-    private LocalDateTime createdAt;
-
-    @PrePersist
-    protected void onCreate() {
-        createdAt = LocalDateTime.now();
-    }
 }

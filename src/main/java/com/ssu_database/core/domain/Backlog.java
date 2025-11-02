@@ -5,13 +5,16 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-import java.time.LocalDateTime;
-
 @Entity
 @Table(name = "backlogs")
 @Getter @Setter
 @NoArgsConstructor
-public class Backlog {
+public class Backlog extends BaseTimeEntity {
+
+    public enum BacklogStatus {
+        TODO, IN_PROGRESS, IN_REVIEW, DONE, ARCHIVED
+    }
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -39,28 +42,4 @@ public class Backlog {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private BacklogStatus status = BacklogStatus.TODO;
-
-    @Column(name = "created_at", nullable = false)
-    private LocalDateTime createdAt;
-
-    @Column(name = "updated_at", nullable = false)
-    private LocalDateTime updatedAt;
-
-    @Column(name = "deleted_at")
-    private LocalDateTime deletedAt;
-
-    public enum BacklogStatus {
-        TODO, IN_PROGRESS, IN_REVIEW, DONE, ARCHIVED
-    }
-
-    @PrePersist
-    protected void onCreate() {
-        createdAt = LocalDateTime.now();
-        updatedAt = LocalDateTime.now();
-    }
-
-    @PreUpdate
-    protected void onUpdate() {
-        updatedAt = LocalDateTime.now();
-    }
 }
