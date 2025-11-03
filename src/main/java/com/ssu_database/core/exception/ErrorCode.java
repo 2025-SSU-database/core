@@ -4,6 +4,8 @@ import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 
+
+//애플리케이션에서 발생할 수 있는 모든 비즈니스 오류를 미리 정의해 놓은 '오류사전 코드'
 @Getter
 @RequiredArgsConstructor
 public enum ErrorCode {

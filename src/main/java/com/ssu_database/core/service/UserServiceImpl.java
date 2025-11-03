@@ -26,7 +26,7 @@ public class UserServiceImpl implements UserService {
         log.debug("사용자 조회 요청: id={}", id);
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException(ErrorCode.USER_NOT_FOUND));
-        return UserResponse.from(user);
+        return UserResponse.simpleFrom(user);
     }
 
     @Override
@@ -34,7 +34,15 @@ public class UserServiceImpl implements UserService {
         log.debug("이메일로 사용자 조회: email={}", email);
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new EntityNotFoundException(ErrorCode.USER_NOT_FOUND));
-        return UserResponse.from(user);
+        return UserResponse.simpleFrom(user);
+    }
+
+    @Override
+    public UserResponse findByName(String name){
+        log.debug("이름으로 사용자 조회: name={}", name);
+        User user = userRepository.findByName(name)
+                .orElseThrow(() -> new EntityNotFoundException(ErrorCode.USER_NOT_FOUND));
+        return UserResponse.simpleFrom(user);
     }
 
     @Override

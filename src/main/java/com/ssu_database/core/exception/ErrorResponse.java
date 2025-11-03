@@ -8,7 +8,7 @@ import org.springframework.validation.FieldError;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
-
+//프런트엔드에서 오류가 났을 때 어떤 오류인지 알기 쉽게 전달해주기 위한 클래스
 @Getter
 @Builder
 @JsonInclude(JsonInclude.Include.NON_NULL)

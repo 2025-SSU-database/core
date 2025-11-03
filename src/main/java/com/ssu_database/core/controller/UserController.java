@@ -29,6 +29,12 @@ public class UserController {
         return ResponseEntity.ok(userService.findByEmail(email));
     }
 
+    // 이름으로 사용자 조회
+    @GetMapping("/name/{name}")
+    public ResponseEntity<UserResponse> getUserByName(@PathVariable String name) {
+        return ResponseEntity.ok(userService.findByName(name));
+    }
+
     // 사용자 생성
     @PostMapping
     public ResponseEntity<UserResponse> createUser(@Valid @RequestBody UserCreateRequest request) {

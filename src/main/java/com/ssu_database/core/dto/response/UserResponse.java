@@ -35,5 +35,14 @@ public class UserResponse {
                 .updatedAt(user.getUpdatedAt())
                 .build();
     }
+
+    public static UserResponse simpleFrom(User user) {
+        return UserResponse.builder()
+                .id(user.getId())
+                .email(user.getEmail())
+                .name(user.getName())
+                .avatarUrl(user.getAvatarUrl())
+                .build();
+    }
 }
 
