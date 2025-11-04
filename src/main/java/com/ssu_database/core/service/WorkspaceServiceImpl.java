@@ -4,7 +4,9 @@ import com.ssu_database.core.domain.User;
 import com.ssu_database.core.domain.Workspace;
 import com.ssu_database.core.domain.WorkspaceMember;
 import com.ssu_database.core.dto.request.WorkspaceCreateRequest;
+import com.ssu_database.core.dto.request.WorkspaceMemberUpdateRoleRequest;
 import com.ssu_database.core.dto.response.SubdomainCheckResponse;
+import com.ssu_database.core.dto.response.WorkspaceMemberResponse;
 import com.ssu_database.core.dto.response.WorkspaceResponse;
 import com.ssu_database.core.exception.ErrorCode;
 import com.ssu_database.core.exception.custom.AccessDeniedException;
@@ -136,6 +138,42 @@ public class WorkspaceServiceImpl implements WorkspaceService {
         workspaceRepository.delete(workspace);
 
         log.info("워크스페이스 삭제 완료: workspaceId={}", workspaceId);
+    }
+
+    @Override
+    @Transactional
+    public WorkspaceMemberResponse updateMemberRole(Long requesterId, String workspaceId, Long memberId, WorkspaceMemberUpdateRoleRequest request) {
+        log.info("워크스페이스 멤버 역할 변경 요청: requesterId={}, workspaceId={}, targetMemberId={}", requesterId, workspaceId, memberId);
+
+        // 1. 요청자가 OWNER인지 확인
+        WorkspaceMember requester = workspaceMemberRepository.findByUserIdAndWorkspaceId(requesterId, workspaceId)
+                .orElseThrow(() -> new AccessDeniedException(ErrorCode.WORKSPACE_ACCESS_DENIED));
+
+        if (requester.getRole() != WorkspaceMember.WorkspaceRole.OWNER) {
+            log.warn("멤버 역할 변경 권한 거부: 요청자(userId={})가 OWNER가 아님", requesterId);
+            throw new AccessDeniedException(ErrorCode.WORKSPACE_ACCESS_DENIED, "워크스페이스 OWNER만 역할을 변경할 수 있습니다.");
+        }
+
+        // 2. 역할을 변경할 대상 멤버 조회
+        WorkspaceMember targetMember = workspaceMemberRepository.findById(memberId)
+                .orElseThrow(() -> new EntityNotFoundException(ErrorCode.WORKSPACE_MEMBER_NOT_FOUND));
+
+        // 3. (중요) 대상 멤버가 이 워크스페이스 소속이 맞는지 확인
+        if (!targetMember.getWorkspace().getId().equals(workspaceId)) {
+            log.warn("멤버 역할 변경 실패: 대상 멤버(memberId={})가 해당 워크스페이스(workspaceId={}) 소속이 아님", memberId, workspaceId);
+            throw new AccessDeniedException(ErrorCode.WORKSPACE_ACCESS_DENIED, "대상이 이 워크스페이스의 멤버가 아닙니다.");
+        }
+
+        // 4. (중요) OWNER의 역할은 변경할 수 없음
+        if (targetMember.getRole() == WorkspaceMember.WorkspaceRole.OWNER) {
+            throw new AccessDeniedException(ErrorCode.ACCESS_DENIED, "워크스페이스 OWNER의 역할은 변경할 수 없습니다.");
+        }
+
+        // 5. 역할 변경 (Dirty Checking으로 자동 UPDATE)
+        targetMember.setRole(request.getRole());
+        log.info("멤버 역할 변경 완료: targetMemberId={}가 {}로 변경됨", memberId, request.getRole().name());
+
+        return WorkspaceMemberResponse.from(targetMember);
     }
 }
 

@@ -1,7 +1,9 @@
 package com.ssu_database.core.service;
 
 import com.ssu_database.core.dto.request.WorkspaceCreateRequest;
+import com.ssu_database.core.dto.request.WorkspaceMemberUpdateRoleRequest;
 import com.ssu_database.core.dto.response.SubdomainCheckResponse;
+import com.ssu_database.core.dto.response.WorkspaceMemberResponse;
 import com.ssu_database.core.dto.response.WorkspaceResponse;
 
 import java.util.List;
@@ -37,5 +39,10 @@ public interface WorkspaceService {
      * 워크스페이스 삭제
      */
     void delete(String workspaceId, Long userId);
+
+    /**
+     * 워크스페이스 멤버 역할 업데이트 member-> Admin
+     */
+    WorkspaceMemberResponse updateMemberRole(Long requesterId, String workspaceId, Long memberId, WorkspaceMemberUpdateRoleRequest request);
 }
 

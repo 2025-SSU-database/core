@@ -106,7 +106,7 @@ public class UserServiceImpl implements UserService {
 
         log.info("사용자 정보 수정 완료: id={}", id);
 
-        return UserResponse.from(existingUser);
+        return UserResponse.simpleFrom(existingUser);
     }
 
     @Override

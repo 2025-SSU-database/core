@@ -1,5 +1,6 @@
 package com.ssu_database.core.dto.response;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.ssu_database.core.domain.User;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -12,6 +13,7 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
+@JsonInclude(JsonInclude.Include.NON_NULL)
 public class UserResponse {
 
     private Long id;
@@ -42,7 +44,9 @@ public class UserResponse {
                 .email(user.getEmail())
                 .name(user.getName())
                 .avatarUrl(user.getAvatarUrl())
+                .preferredLanguage(user.getPreferredLanguage())
                 .build();
     }
+
 }
 
