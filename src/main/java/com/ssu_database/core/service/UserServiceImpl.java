@@ -5,6 +5,7 @@ import com.ssu_database.core.dto.request.UserCreateRequest;
 import com.ssu_database.core.dto.request.UserUpdateRequest;
 import com.ssu_database.core.dto.response.UserResponse;
 import com.ssu_database.core.exception.ErrorCode;
+import com.ssu_database.core.exception.custom.AccessDeniedException;
 import com.ssu_database.core.exception.custom.DuplicateEntityException;
 import com.ssu_database.core.exception.custom.EntityNotFoundException;
 import com.ssu_database.core.repository.UserRepository;
@@ -76,11 +77,19 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional
-    public UserResponse update(Long id, UserUpdateRequest request) {
+    public UserResponse update(Long userId, Long id, UserUpdateRequest request) {
         log.info("사용자 정보 수정 요청: id={}", id);
 
+        // 기존 사용자 조회
         User existingUser = userRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException(ErrorCode.USER_NOT_FOUND));
+
+        // 권한 체크: 본인만 수정 가능
+        if (!userId.equals(id)) {
+            // (나중에 관리자(Admin) 기능이 추가되면, 관리자인지 여부도 여기서 체크합니다)
+            log.warn("사용자 정보 수정 권한 거부: userId={}가 id={} 수정을 시도함", userId, id);
+            throw new AccessDeniedException(ErrorCode.ACCESS_DENIED, "본인의 정보만 수정할 수 있습니다.");
+        }
 
         // 이메일 변경 시 중복 체크 (더 안전한 방식)
         if (request.getEmail() != null && !existingUser.getEmail().equals(request.getEmail())) {
@@ -111,8 +120,14 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional
-    public void delete(Long id) {
+    public void delete(Long userId, Long id) {
         log.info("사용자 삭제 요청: id={}", id);
+
+        if (!userId.equals(id)) {
+            // (관리자 기능 추가 시, 여기서 체크)
+            log.warn("사용자 삭제 권한 거부: userId={}가 id={} 삭제를 시도함", userId, id);
+            throw new AccessDeniedException(ErrorCode.ACCESS_DENIED, "본인만 삭제할 수 있습니다.");
+        }
 
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException(ErrorCode.USER_NOT_FOUND));
@@ -121,5 +136,14 @@ public class UserServiceImpl implements UserService {
         userRepository.delete(user);
 
         log.info("사용자 삭제 완료: id={}", id);
+    }
+
+    @Override
+    @Transactional
+    public UserResponse getMyInfo(Long userId){
+        log.debug("내 정보 조회 요청: userId={}", userId);
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new EntityNotFoundException(ErrorCode.USER_NOT_FOUND));
+        return UserResponse.from(user);
     }
 }

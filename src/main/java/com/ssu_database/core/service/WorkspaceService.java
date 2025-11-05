@@ -2,6 +2,7 @@ package com.ssu_database.core.service;
 
 import com.ssu_database.core.dto.request.WorkspaceCreateRequest;
 import com.ssu_database.core.dto.request.WorkspaceMemberUpdateRoleRequest;
+import com.ssu_database.core.dto.request.WorkspaceUpdateRequest;
 import com.ssu_database.core.dto.response.SubdomainCheckResponse;
 import com.ssu_database.core.dto.response.WorkspaceMemberResponse;
 import com.ssu_database.core.dto.response.WorkspaceResponse;
@@ -44,5 +45,7 @@ public interface WorkspaceService {
      * 워크스페이스 멤버 역할 업데이트 member-> Admin
      */
     WorkspaceMemberResponse updateMemberRole(Long requesterId, String workspaceId, Long memberId, WorkspaceMemberUpdateRoleRequest request);
+
+    WorkspaceResponse updateWorkspace(Long userId, String workspaceId, WorkspaceUpdateRequest request);
 }
 

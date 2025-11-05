@@ -15,7 +15,10 @@ public interface UserService {
 
     UserResponse create(UserCreateRequest request);
 
-    UserResponse update(Long id, UserUpdateRequest request);
+    UserResponse update(Long userId, Long id, UserUpdateRequest request);
 
-    void delete(Long id);
+    UserResponse getMyInfo(Long userId);
+
+    void delete(Long userId, Long id);
+
 }

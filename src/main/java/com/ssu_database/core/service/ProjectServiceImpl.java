@@ -120,6 +120,7 @@ public class ProjectServiceImpl implements ProjectService { //
         checkWorkspaceAccess(userId, workspaceId);
         Project project = getProjectAndCheckOwnership(workspaceId, projectId);
 
+        //수정 권한 확인: ADMIN 이상이거나 PO여야 함
         boolean isAdmin = workspaceMemberRepository.findByUserIdAndWorkspaceId(userId, workspaceId)
                 .map(member -> member.getRole() != WorkspaceMember.WorkspaceRole.MEMBER)
                 .orElse(false);

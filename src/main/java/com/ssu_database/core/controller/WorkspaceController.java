@@ -1,6 +1,7 @@
 package com.ssu_database.core.controller;
 
 import com.ssu_database.core.dto.request.WorkspaceCreateRequest;
+import com.ssu_database.core.dto.request.WorkspaceUpdateRequest;
 import com.ssu_database.core.dto.response.SubdomainCheckResponse;
 import com.ssu_database.core.dto.response.WorkspaceResponse;
 import com.ssu_database.core.service.WorkspaceService;
@@ -88,6 +89,17 @@ public class WorkspaceController {
             @RequestHeader("X-User-Id") Long userId) {  // TODO: JWT 토큰에서 추출하도록 변경
         workspaceService.delete(workspaceId, userId);
         return ResponseEntity.noContent().build();
+    }
+
+    // 워크스페이스 정보 수정 (이름 변경 등), Owner, Admin 가능
+    @PatchMapping("/{workspaceId}")
+    public ResponseEntity<WorkspaceResponse> updateWorkspace(
+            @RequestHeader("X-User-Id") Long userId,
+            @PathVariable String workspaceId,
+            @Valid @RequestBody WorkspaceUpdateRequest request) {
+
+        WorkspaceResponse response = workspaceService.updateWorkspace(userId, workspaceId, request);
+        return ResponseEntity.ok(response);
     }
 }
 

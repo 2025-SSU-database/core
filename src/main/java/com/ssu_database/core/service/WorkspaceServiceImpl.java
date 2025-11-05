@@ -5,6 +5,7 @@ import com.ssu_database.core.domain.Workspace;
 import com.ssu_database.core.domain.WorkspaceMember;
 import com.ssu_database.core.dto.request.WorkspaceCreateRequest;
 import com.ssu_database.core.dto.request.WorkspaceMemberUpdateRoleRequest;
+import com.ssu_database.core.dto.request.WorkspaceUpdateRequest;
 import com.ssu_database.core.dto.response.SubdomainCheckResponse;
 import com.ssu_database.core.dto.response.WorkspaceMemberResponse;
 import com.ssu_database.core.dto.response.WorkspaceResponse;
@@ -174,6 +175,33 @@ public class WorkspaceServiceImpl implements WorkspaceService {
         log.info("멤버 역할 변경 완료: targetMemberId={}가 {}로 변경됨", memberId, request.getRole().name());
 
         return WorkspaceMemberResponse.from(targetMember);
+    }
+
+    @Override
+    @Transactional
+    public WorkspaceResponse updateWorkspace(Long userId, String workspaceId, WorkspaceUpdateRequest request) {
+        log.info("워크스페이스 수정 요청: userId={}, workspaceId={}", userId, workspaceId);
+
+        // 1. 워크스페이스 조회
+        Workspace workspace = workspaceRepository.findById(workspaceId)
+                .orElseThrow(() -> new EntityNotFoundException(ErrorCode.WORKSPACE_NOT_FOUND));
+
+        // 2. 권한 검사 (요청자가 ADMIN 또는 OWNER인지 확인)
+        WorkspaceMember member = workspaceMemberRepository.findByUserIdAndWorkspaceId(userId, workspaceId)
+                .orElseThrow(() -> new AccessDeniedException(ErrorCode.WORKSPACE_ACCESS_DENIED));
+
+        if (member.getRole() == WorkspaceMember.WorkspaceRole.MEMBER) {
+            log.warn("워크스페이스 수정 권한 거부: userId={}는 MEMBER임", userId);
+            throw new AccessDeniedException(ErrorCode.WORKSPACE_ACCESS_DENIED, "워크스페이스 관리자(Admin) 또는 소유자(Owner)만 수정할 수 있습니다.");
+        }
+
+        // 3. 엔티티 내부 메소드를 호출하여 이름 변경
+        workspace.updateName(request.getName());
+
+        // 4. @Transactional에 의해 Dirty Checking으로 자동 UPDATE
+        log.info("워크스페이스 이름 수정 완료: workspaceId={}", workspaceId);
+
+        return WorkspaceResponse.from(workspace, member.getRole());
     }
 }
 
