@@ -1,6 +1,7 @@
 package com.ssu_database.core.service;
 
 import com.ssu_database.core.dto.request.WorkspaceCreateRequest;
+import com.ssu_database.core.dto.request.WorkspaceInviteRequest;
 import com.ssu_database.core.dto.request.WorkspaceMemberUpdateRoleRequest;
 import com.ssu_database.core.dto.request.WorkspaceUpdateRequest;
 import com.ssu_database.core.dto.response.SubdomainCheckResponse;
@@ -17,9 +18,9 @@ public interface WorkspaceService {
     SubdomainCheckResponse checkSubdomainAvailability(String subdomain);
 
     /**
-     * 워크스페이스 생성 (사용자 자동으로 OWNER로 등록)
+     * 워크스페이스 생성
      */
-    WorkspaceResponse create(Long userId, WorkspaceCreateRequest request);
+    WorkspaceResponse create(String cognitoUserId, WorkspaceCreateRequest request);
 
     /**
      * 워크스페이스 ID로 조회
@@ -34,18 +35,26 @@ public interface WorkspaceService {
     /**
      * 사용자가 속한 워크스페이스 목록 조회
      */
-    List<WorkspaceResponse> getUserWorkspaces(Long userId);
+    List<WorkspaceResponse> getUserWorkspaces(String cognitoUserId);
+
+    /**
+     * 워크스페이스 멤버 초대
+     */
+    WorkspaceMemberResponse inviteMember(String cognitoUserId, String workspaceId, WorkspaceInviteRequest request);
 
     /**
      * 워크스페이스 삭제
      */
-    void delete(String workspaceId, Long userId);
+    void delete(String workspaceId, String cognitoUserId);
 
     /**
-     * 워크스페이스 멤버 역할 업데이트 member-> Admin
+     * 워크스페이스 멤버 역할 업데이트
      */
-    WorkspaceMemberResponse updateMemberRole(Long requesterId, String workspaceId, Long memberId, WorkspaceMemberUpdateRoleRequest request);
+    // (Long requesterId -> String cognitoUserId)
+    WorkspaceMemberResponse updateMemberRole(String cognitoUserId, String workspaceId, Long memberId, WorkspaceMemberUpdateRoleRequest request);
 
-    WorkspaceResponse updateWorkspace(Long userId, String workspaceId, WorkspaceUpdateRequest request);
+    /**
+     * 워크스페이스 정보 수정
+     */
+    WorkspaceResponse updateWorkspace(String cognitoUserId, String workspaceId, WorkspaceUpdateRequest request);
 }
-

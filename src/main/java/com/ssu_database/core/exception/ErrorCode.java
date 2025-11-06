@@ -15,6 +15,9 @@ public enum ErrorCode {
     INTERNAL_SERVER_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "C003", "서버 오류가 발생했습니다."),
     INVALID_TYPE_VALUE(HttpStatus.BAD_REQUEST, "C004", "잘못된 타입입니다."),
     ACCESS_DENIED(HttpStatus.FORBIDDEN, "C005", "접근 권한이 없습니다."),
+    INVALID_DATE_RANGE(HttpStatus.BAD_REQUEST, "C006", "날짜 범위가 유효하지 않습니다."),
+    DUPLICATE_ENTITY(HttpStatus.CONFLICT, "C007", "중복된 데이터가 존재합니다."),
+
 
     // User (사용자)
     USER_NOT_FOUND(HttpStatus.NOT_FOUND, "U001", "사용자를 찾을 수 없습니다."),
@@ -36,6 +39,8 @@ public enum ErrorCode {
     SPRINT_NOT_FOUND(HttpStatus.NOT_FOUND, "S001", "스프린트를 찾을 수 없습니다."),
     SPRINT_ALREADY_ACTIVE(HttpStatus.CONFLICT, "S002", "이미 활성화된 스프린트가 있습니다."),
     SPRINT_CANNOT_DELETE_ACTIVE(HttpStatus.BAD_REQUEST, "S003", "활성화된 스프린트는 삭제할 수 없습니다."),
+    SPRINT_ALREADY_COMPLETED(HttpStatus.BAD_REQUEST, "S004", "이미 완료된 스프린트입니다."),
+    SPRINT_CANNOT_MODIFY_ACTIVE(HttpStatus.BAD_REQUEST, "S005", "진행 중인 스프린트는 수정할 수 없습니다."),
 
     // Backlog (백로그)
     BACKLOG_NOT_FOUND(HttpStatus.NOT_FOUND, "B001", "백로그를 찾을 수 없습니다."),

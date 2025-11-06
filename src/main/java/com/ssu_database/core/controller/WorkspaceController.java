@@ -1,8 +1,10 @@
 package com.ssu_database.core.controller;
 
 import com.ssu_database.core.dto.request.WorkspaceCreateRequest;
+import com.ssu_database.core.dto.request.WorkspaceInviteRequest;
 import com.ssu_database.core.dto.request.WorkspaceUpdateRequest;
 import com.ssu_database.core.dto.response.SubdomainCheckResponse;
+import com.ssu_database.core.dto.response.WorkspaceMemberResponse;
 import com.ssu_database.core.dto.response.WorkspaceResponse;
 import com.ssu_database.core.service.WorkspaceService;
 import jakarta.validation.Valid;
@@ -39,9 +41,9 @@ public class WorkspaceController {
      */
     @PostMapping
     public ResponseEntity<WorkspaceResponse> createWorkspace(
-            @RequestHeader("X-User-Id") Long userId,  // TODO: JWT 토큰에서 추출하도록 변경
+            @RequestHeader("X-User-Id") String cognitoUserId,  // TODO: JWT 토큰에서 추출하도록 변경
             @Valid @RequestBody WorkspaceCreateRequest request) {
-        WorkspaceResponse response = workspaceService.create(userId, request);
+        WorkspaceResponse response = workspaceService.create(cognitoUserId, request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
@@ -73,33 +75,42 @@ public class WorkspaceController {
      */
     @GetMapping("/my")
     public ResponseEntity<List<WorkspaceResponse>> getMyWorkspaces(
-            @RequestHeader("X-User-Id") Long userId) {  // TODO: JWT 토큰에서 추출하도록 변경
-        return ResponseEntity.ok(workspaceService.getUserWorkspaces(userId));
+            @RequestHeader("X-User-Id") String cognitoUserId) {  // TODO: JWT 토큰에서 추출하도록 변경
+        return ResponseEntity.ok(workspaceService.getUserWorkspaces(cognitoUserId));
     }
 
     /**
      * 워크스페이스 삭제 (OWNER만 가능)
      * DELETE /api/workspaces/{workspaceId}
-     *
-     * TODO: JWT 토큰에서 userId를 추출하도록 수정 필요
      */
     @DeleteMapping("/{workspaceId}")
     public ResponseEntity<Void> deleteWorkspace(
             @PathVariable String workspaceId,
-            @RequestHeader("X-User-Id") Long userId) {  // TODO: JWT 토큰에서 추출하도록 변경
-        workspaceService.delete(workspaceId, userId);
+            @RequestHeader("X-User-Id") String cognitoUserId) {
+        workspaceService.delete(workspaceId, cognitoUserId);
         return ResponseEntity.noContent().build();
     }
 
     // 워크스페이스 정보 수정 (이름 변경 등), Owner, Admin 가능
     @PatchMapping("/{workspaceId}")
     public ResponseEntity<WorkspaceResponse> updateWorkspace(
-            @RequestHeader("X-User-Id") Long userId,
+            @RequestHeader("X-User-Id") String cognitoUserId,
             @PathVariable String workspaceId,
             @Valid @RequestBody WorkspaceUpdateRequest request) {
 
-        WorkspaceResponse response = workspaceService.updateWorkspace(userId, workspaceId, request);
+        WorkspaceResponse response = workspaceService.updateWorkspace(cognitoUserId, workspaceId, request);
         return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/{workspaceId}/members")
+    public ResponseEntity<WorkspaceMemberResponse> inviteMember(
+            @RequestHeader("X-User-Id") String cognitoUserId,
+            @PathVariable String workspaceId,
+            @Valid @RequestBody WorkspaceInviteRequest request) {
+
+        WorkspaceMemberResponse response = workspaceService.inviteMember(cognitoUserId, workspaceId, request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+
     }
 }
 

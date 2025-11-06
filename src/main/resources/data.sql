@@ -9,3 +9,6 @@ VALUES ('FE', 'Frontend', NOW(), '#33FF57');
 
 INSERT INTO jobs(name, display_name, created_at, color)
 VALUES ('BE', 'Backend', NOW(), '#3357FF');
+
+
+INSERT INTO project_members()

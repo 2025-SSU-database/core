@@ -9,7 +9,6 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 public class WorkspaceUpdateRequest {
 
-    @NotBlank(message = "워크스페이스 이름은 필수입니다")
     @Size(min = 2, max = 100, message = "워크스페이스 이름은 2자 이상 100자 이하여야 합니다")
     private String name;
 }
