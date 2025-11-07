@@ -8,6 +8,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -20,14 +21,20 @@ public class UserController {
     //본인 정보 조회
     @GetMapping("/me")
     public ResponseEntity<UserResponse> getMyInfo(
-            @RequestHeader("X-User-Id") String cognitoUserId) {
+            Authentication authentication) {
+
+        String cognitoUserId = authentication.getName();
+
         return ResponseEntity.ok(userService.getMyInfo(cognitoUserId));
     }
     // 사용자 ID로 조회
     @GetMapping("/{id}")
     public ResponseEntity<UserResponse> getUser(
-            @RequestHeader("X-User-Id") String cognitoUserId,
+            Authentication authentication,
             @PathVariable Long id) {
+
+        String cognitoUserId = authentication.getName();
+
         return ResponseEntity.ok(userService.findById(id));
     }
 
@@ -57,17 +64,23 @@ public class UserController {
     // 사용자 정보 수정
     @PatchMapping("/{id}")
     public ResponseEntity<UserResponse> updateUser(
-            @RequestHeader("X-User-Id") String cognitoUserId,
+            Authentication authentication,
             @PathVariable Long id,
             @Valid @RequestBody UserUpdateRequest request) {
+
+        String cognitoUserId = authentication.getName();
+
         return ResponseEntity.ok(userService.update(cognitoUserId, id, request));
     }
 
     // 사용자 삭제
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteUser(
-            @RequestHeader("X-User-Id") String cognitoUserId,
+            Authentication authentication,
             @PathVariable Long id) {
+
+        String cognitoUserId = authentication.getName();
+
         userService.delete(cognitoUserId, id);
         return ResponseEntity.noContent().build();
     }

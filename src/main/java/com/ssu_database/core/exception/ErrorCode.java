@@ -45,6 +45,7 @@ public enum ErrorCode {
     // Backlog (백로그)
     BACKLOG_NOT_FOUND(HttpStatus.NOT_FOUND, "B001", "백로그를 찾을 수 없습니다."),
     BACKLOG_ALREADY_ASSIGNED(HttpStatus.CONFLICT, "B002", "이미 스프린트에 할당된 백로그입니다."),
+    BACKLOG_CANNOT_DELETE_ACTIVE(HttpStatus.BAD_REQUEST, "B003", "진행 중이거나 리뷰 중인 백로그는 삭제할 수 없습니다."),
 
     // Document (문서)
     DOCUMENT_NOT_FOUND(HttpStatus.NOT_FOUND, "D001", "문서를 찾을 수 없습니다."),

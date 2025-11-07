@@ -28,6 +28,9 @@ public class ProjectServiceImpl implements ProjectService {
     private final UserRepository userRepository;
     private final ProjectMemberRepository projectMemberRepository; //
     private final JobRepository jobRepository;
+    private final SprintRepository sprintRepository;
+    private final BacklogRepository backlogRepository;
+
 
     /**
      * C - 프로젝트 생성
@@ -187,6 +190,29 @@ public class ProjectServiceImpl implements ProjectService {
         }
 
         Project project = getProjectAndCheckOwnership(workspaceId, projectId);
+
+        log.info("자식 엔티티 Soft Delete 시작: projectId={}", projectId);
+
+        // 2-1. 백로그 Soft Delete
+        List<Backlog> backlogs = backlogRepository.findAllByProjectId(projectId); // (Repository에 이 메소드 추가 필요)
+        backlogs.forEach(backlog -> {
+            // (Backlog의 @SQLDelete가 동작함)
+            backlogRepository.delete(backlog);
+        });
+
+        // 2-2. 스프린트 Soft Delete
+        List<Sprint> sprints = sprintRepository.findAllByProjectId(projectId); //
+        sprints.forEach(sprint -> {
+            // (Sprint의 @SQLDelete가 동작함)
+            sprintRepository.delete(sprint);
+        });
+
+        // 2-3. 프로젝트 멤버 Soft Delete (ProjectMember에도 @SQLDelete 적용 필요)
+        List<ProjectMember> members = projectMemberRepository.findAllByProjectId(projectId); // (Repository에 이 메소드 추가 필요)
+        members.forEach(pm -> {
+            projectMemberRepository.delete(pm);
+        });
+
         projectRepository.delete(project);
         log.info("프로젝트 삭제 완료: projectId={}", projectId);
     }

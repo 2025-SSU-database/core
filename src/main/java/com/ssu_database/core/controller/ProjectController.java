@@ -8,6 +8,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -24,9 +25,11 @@ public class ProjectController {
      */
     @PostMapping
     public ResponseEntity<ProjectResponse> createProject(
-            @RequestHeader("X-User-Id") String cognitoUserId,
+            Authentication authentication,
             @PathVariable String workspaceId,
             @Valid @RequestBody ProjectCreateRequest request) {
+
+        String cognitoUserId = authentication.getName();
 
         ProjectResponse response = projectService.createProject(cognitoUserId, workspaceId, request); //
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
@@ -38,8 +41,10 @@ public class ProjectController {
      */
     @GetMapping
     public ResponseEntity<List<ProjectResponse>> getProjects(
-            @RequestHeader("X-User-Id") String cognitoUserId,
+            Authentication authentication,
             @PathVariable String workspaceId) {
+
+        String cognitoUserId = authentication.getName();
 
         List<ProjectResponse> response = projectService.getProjectsByWorkspace(cognitoUserId, workspaceId); //
         return ResponseEntity.ok(response);
@@ -51,9 +56,11 @@ public class ProjectController {
      */
     @GetMapping("/{projectId}")
     public ResponseEntity<ProjectResponse> getProject(
-            @RequestHeader("X-User-Id") String cognitoUserId,
+            Authentication authentication,
             @PathVariable String workspaceId,
             @PathVariable Long projectId) {
+
+        String cognitoUserId = authentication.getName();
 
         ProjectResponse response = projectService.getProjectById(cognitoUserId, workspaceId, projectId); //
         return ResponseEntity.ok(response);
@@ -65,10 +72,12 @@ public class ProjectController {
      */
     @PatchMapping("/{projectId}")
     public ResponseEntity<ProjectResponse> updateProject(
-            @RequestHeader("X-User-Id") String cognitoUserId,
+            Authentication authentication,
             @PathVariable String workspaceId,
             @PathVariable Long projectId,
-            @Valid @RequestBody ProjectUpdateRequest request) { //
+            @Valid @RequestBody ProjectUpdateRequest request) {
+
+        String cognitoUserId = authentication.getName();
 
         ProjectResponse response = projectService.updateProject(cognitoUserId, workspaceId, projectId, request); //
         return ResponseEntity.ok(response);
@@ -80,9 +89,11 @@ public class ProjectController {
      */
     @DeleteMapping("/{projectId}")
     public ResponseEntity<Void> deleteProject(
-            @RequestHeader("X-User-Id") String cognitoUserId,
+            Authentication authentication,
             @PathVariable String workspaceId,
             @PathVariable Long projectId) {
+
+        String cognitoUserId = authentication.getName();
 
         projectService.deleteProject(cognitoUserId, workspaceId, projectId); //
         return ResponseEntity.noContent().build();

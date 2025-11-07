@@ -6,6 +6,7 @@ import com.ssu_database.core.domain.User;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -16,4 +17,6 @@ public interface ProjectMemberRepository extends JpaRepository<ProjectMember,Lon
 
     // (나중에 필요할 수 있는 메소드)
     Optional<ProjectMember> findByUserAndProjectAndLeftAtIsNull(User user, Project project);
+
+    List<ProjectMember> findAllByProjectId(Long projectId);
 }
