@@ -24,11 +24,11 @@ public class ProjectController {
      */
     @PostMapping
     public ResponseEntity<ProjectResponse> createProject(
-            @RequestHeader("X-User-Id") Long userId, // TODO: JWT 인증으로 변경
+            @RequestHeader("X-User-Id") String cognitoUserId,
             @PathVariable String workspaceId,
             @Valid @RequestBody ProjectCreateRequest request) {
 
-        ProjectResponse response = projectService.createProject(userId, workspaceId, request); //
+        ProjectResponse response = projectService.createProject(cognitoUserId, workspaceId, request); //
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
@@ -38,10 +38,10 @@ public class ProjectController {
      */
     @GetMapping
     public ResponseEntity<List<ProjectResponse>> getProjects(
-            @RequestHeader("X-User-Id") Long userId,
+            @RequestHeader("X-User-Id") String cognitoUserId,
             @PathVariable String workspaceId) {
 
-        List<ProjectResponse> response = projectService.getProjectsByWorkspace(userId, workspaceId); //
+        List<ProjectResponse> response = projectService.getProjectsByWorkspace(cognitoUserId, workspaceId); //
         return ResponseEntity.ok(response);
     }
 
@@ -51,11 +51,11 @@ public class ProjectController {
      */
     @GetMapping("/{projectId}")
     public ResponseEntity<ProjectResponse> getProject(
-            @RequestHeader("X-User-Id") Long userId,
+            @RequestHeader("X-User-Id") String cognitoUserId,
             @PathVariable String workspaceId,
             @PathVariable Long projectId) {
 
-        ProjectResponse response = projectService.getProjectById(userId, workspaceId, projectId); //
+        ProjectResponse response = projectService.getProjectById(cognitoUserId, workspaceId, projectId); //
         return ResponseEntity.ok(response);
     }
 
@@ -63,14 +63,14 @@ public class ProjectController {
      * U - 프로젝트 정보 수정
      * PUT /api/workspaces/{workspaceId}/projects/{projectId}
      */
-    @PutMapping("/{projectId}")
+    @PatchMapping("/{projectId}")
     public ResponseEntity<ProjectResponse> updateProject(
-            @RequestHeader("X-User-Id") Long userId,
+            @RequestHeader("X-User-Id") String cognitoUserId,
             @PathVariable String workspaceId,
             @PathVariable Long projectId,
             @Valid @RequestBody ProjectUpdateRequest request) { //
 
-        ProjectResponse response = projectService.updateProject(userId, workspaceId, projectId, request); //
+        ProjectResponse response = projectService.updateProject(cognitoUserId, workspaceId, projectId, request); //
         return ResponseEntity.ok(response);
     }
 
@@ -79,12 +79,12 @@ public class ProjectController {
      * DELETE /api/workspaces/{workspaceId}/projects/{projectId}
      */
     @DeleteMapping("/{projectId}")
-    public ResponseEntity<Void> deleteWorkspace(
-            @RequestHeader("X-User-Id") Long userId,
+    public ResponseEntity<Void> deleteProject(
+            @RequestHeader("X-User-Id") String cognitoUserId,
             @PathVariable String workspaceId,
             @PathVariable Long projectId) {
 
-        projectService.deleteProject(userId, workspaceId, projectId); //
+        projectService.deleteProject(cognitoUserId, workspaceId, projectId); //
         return ResponseEntity.noContent().build();
     }
 }

@@ -17,21 +17,33 @@ public class UserController {
 
     private final UserService userService;
 
+    //본인 정보 조회
+    @GetMapping("/me")
+    public ResponseEntity<UserResponse> getMyInfo(
+            @RequestHeader("X-User-Id") String cognitoUserId) {
+        return ResponseEntity.ok(userService.getMyInfo(cognitoUserId));
+    }
     // 사용자 ID로 조회
     @GetMapping("/{id}")
-    public ResponseEntity<UserResponse> getUser(@PathVariable Long id) {
+    public ResponseEntity<UserResponse> getUser(
+            @RequestHeader("X-User-Id") String cognitoUserId,
+            @PathVariable Long id) {
         return ResponseEntity.ok(userService.findById(id));
     }
 
     // e-mail로 사용자 조회
     @GetMapping("/email/{email}")
-    public ResponseEntity<UserResponse> getUserByEmail(@PathVariable String email) {
+    public ResponseEntity<UserResponse> getUserByEmail(
+            @RequestHeader("X-User-Id") String cognitoUserId,
+            @PathVariable String email) {
         return ResponseEntity.ok(userService.findByEmail(email));
     }
 
     // 이름으로 사용자 조회
     @GetMapping("/name/{name}")
-    public ResponseEntity<UserResponse> getUserByName(@PathVariable String name) {
+    public ResponseEntity<UserResponse> getUserByName(
+            @RequestHeader("X-User-Id") String cognitoUserId,
+            @PathVariable String name) {
         return ResponseEntity.ok(userService.findByName(name));
     }
 
@@ -43,17 +55,20 @@ public class UserController {
     }
 
     // 사용자 정보 수정
-    @PutMapping("/{id}")
+    @PatchMapping("/{id}")
     public ResponseEntity<UserResponse> updateUser(
+            @RequestHeader("X-User-Id") String cognitoUserId,
             @PathVariable Long id,
             @Valid @RequestBody UserUpdateRequest request) {
-        return ResponseEntity.ok(userService.update(id, request));
+        return ResponseEntity.ok(userService.update(cognitoUserId, id, request));
     }
 
     // 사용자 삭제
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteUser(@PathVariable Long id) {
-        userService.delete(id);
+    public ResponseEntity<Void> deleteUser(
+            @RequestHeader("X-User-Id") String cognitoUserId,
+            @PathVariable Long id) {
+        userService.delete(cognitoUserId, id);
         return ResponseEntity.noContent().build();
     }
 }

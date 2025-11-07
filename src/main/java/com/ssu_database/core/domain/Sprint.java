@@ -1,10 +1,9 @@
 package com.ssu_database.core.domain;
 
 import jakarta.persistence.*;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.*;
 
+import java.nio.file.FileStore;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -13,6 +12,8 @@ import java.util.List;
 @Table(name = "sprints")
 @Getter @Setter
 @NoArgsConstructor
+@AllArgsConstructor
+@Builder
 public class Sprint extends BaseTimeEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -51,6 +52,7 @@ public class Sprint extends BaseTimeEntity {
 
     @OneToOne(mappedBy = "sprint")
     private SprintReview sprintReview;
+
 
     public enum SprintStatus {
         PLANNED, ACTIVE, COMPLETED, ABORTED

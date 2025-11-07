@@ -15,7 +15,10 @@ public interface UserService {
 
     UserResponse create(UserCreateRequest request);
 
-    UserResponse update(Long id, UserUpdateRequest request);
+    UserResponse update(String cognitoUserId, Long id, UserUpdateRequest request);
 
-    void delete(Long id);
+    UserResponse getMyInfo(String cognitoUserId);
+
+    void delete(String cognitoUserId, Long id);
+
 }

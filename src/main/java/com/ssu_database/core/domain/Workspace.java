@@ -32,4 +32,10 @@ public class Workspace extends BaseTimeEntity {
 
     @OneToMany(mappedBy = "workspace")
     private List<ActivityLog> activityLogs = new ArrayList<>();
+
+    public void updateName(String name) {
+        if (name != null && !name.isBlank()) {
+            this.name = name;
+        }
+    }
 }

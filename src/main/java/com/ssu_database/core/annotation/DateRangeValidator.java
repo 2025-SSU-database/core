@@ -28,8 +28,19 @@ public class DateRangeValidator implements ConstraintValidator<ValidDateRange, O
             if (startDate == null || endDate == null) {
                 return true; // null 값은 다른 어노테이션에서 처리
             }
+            boolean isValid = !endDate.isBefore(startDate);
 
-            return !endDate.isBefore(startDate); //
+            if (!isValid) {
+                // 1. 기본 글로벌 오류 메시지를 비활성화합니다.
+                context.disableDefaultConstraintViolation();
+
+                // 2. 새로운 오류 메시지를 생성하되, 'endDate' 필드에 연결합니다.
+                context.buildConstraintViolationWithTemplate(context.getDefaultConstraintMessageTemplate())
+                        .addPropertyNode(this.endDateField) // 오류를 'endDate' 필드에 지정
+                        .addConstraintViolation();
+            }
+            return isValid;
+
         } catch (Exception e) {
             return false;
         }
