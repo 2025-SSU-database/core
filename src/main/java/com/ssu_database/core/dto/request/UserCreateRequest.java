@@ -22,7 +22,7 @@ public class UserCreateRequest {
     @Size(min = 2, max = 50, message = "이름은 2자 이상 50자 이하여야 합니다")
     private String name;
 
-    @NotBlank(message = "Cognito User ID는 필수입니다")
+    // 서버에서 Authentication으로부터 자동 설정됨 (클라이언트에서 보내지 않음)
     private String cognitoUserId;
 
     private String avatarUrl;

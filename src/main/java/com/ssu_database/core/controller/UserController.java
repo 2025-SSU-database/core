@@ -41,24 +41,40 @@ public class UserController {
     // e-mail로 사용자 조회
     @GetMapping("/email/{email}")
     public ResponseEntity<UserResponse> getUserByEmail(
-            @RequestHeader("X-User-Id") String cognitoUserId,
+            Authentication authentication,
             @PathVariable String email) {
+        String cognitoUserId = authentication.getName();
         return ResponseEntity.ok(userService.findByEmail(email));
     }
 
     // 이름으로 사용자 조회
     @GetMapping("/name/{name}")
     public ResponseEntity<UserResponse> getUserByName(
-            @RequestHeader("X-User-Id") String cognitoUserId,
+            Authentication authentication,
             @PathVariable String name) {
+        String cognitoUserId = authentication.getName();
         return ResponseEntity.ok(userService.findByName(name));
     }
 
     // 사용자 생성
     @PostMapping
-    public ResponseEntity<UserResponse> createUser(@Valid @RequestBody UserCreateRequest request) {
+    public ResponseEntity<UserResponse> createUser(
+            Authentication authentication,
+            @Valid @RequestBody UserCreateRequest request) {
+
+        String cognitoUserId = authentication.getName();
+
+        // 요청 본문에서 받은 데이터와 헤더의 cognitoUserId를 결합하여 새로운 요청 객체 생성
+        UserCreateRequest updatedRequest = UserCreateRequest.builder()
+                .email(request.getEmail())
+                .name(request.getName())
+                .cognitoUserId(cognitoUserId)  // 헤더에서 추출한 값으로 덮어쓰기
+                .avatarUrl(request.getAvatarUrl())
+                .preferredLanguage(request.getPreferredLanguage())
+                .build();
+
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(userService.create(request));
+                .body(userService.create(updatedRequest));
     }
 
     // 사용자 정보 수정
