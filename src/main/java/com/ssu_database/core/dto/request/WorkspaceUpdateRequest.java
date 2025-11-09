@@ -1,0 +1,14 @@
+package com.ssu_database.core.dto.request;
+
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+
+@Getter
+@NoArgsConstructor
+public class WorkspaceUpdateRequest {
+
+    @Size(min = 2, max = 100, message = "워크스페이스 이름은 2자 이상 100자 이하여야 합니다")
+    private String name;
+}
