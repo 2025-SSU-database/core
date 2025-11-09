@@ -5,6 +5,9 @@ import lombok.*;
 import org.hibernate.annotations.SQLDelete;
 import org.hibernate.annotations.Where;
 
+import java.util.ArrayList;
+import java.util.List;
+
 @Entity
 @Table(name = "backlogs")
 @Getter @Setter
@@ -46,4 +49,14 @@ public class Backlog extends BaseTimeEntity {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private BacklogStatus status = BacklogStatus.TODO;
+
+    @OneToMany(mappedBy = "backlog", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<BacklogAssignee> assignees = new ArrayList<>();
+
+    // (참고) Backlog에서 담당 유저 목록을 직접 가져오는 헬퍼 메서드
+    public List<User> getAssigneeUsers() {
+        return assignees.stream()
+                .map(BacklogAssignee::getUser)
+                .toList();
+    }
 }
