@@ -30,19 +30,19 @@
       "secrets": [
         {
           "name": "COGNITO_USER_POOL_ID",
-          "valueFrom": "arn:aws:secretsmanager:ap-northeast-2:ACCOUNT_ID_PLACEHOLDER:secret:cognito:COGNITO_USER_POOL_ID::"
+          "valueFrom": "arn:aws:secretsmanager:ap-northeast-2:ACCOUNT_ID_PLACEHOLDER:secret:cognito-nISPMQ:COGNITO_USER_POOL_ID::"
         },
         {
           "name": "SPRING_DATASOURCE_URL",
-          "valueFrom": "arn:aws:secretsmanager:ap-northeast-2:ACCOUNT_ID_PLACEHOLDER:secret:zenior-db:host::"
+          "valueFrom": "arn:aws:secretsmanager:ap-northeast-2:ACCOUNT_ID_PLACEHOLDER:secret:zenior-db-SzV74b:host::"
         },
         {
           "name": "SPRING_DATASOURCE_USERNAME",
-          "valueFrom": "arn:aws:secretsmanager:ap-northeast-2:ACCOUNT_ID_PLACEHOLDER:secret:zenior-db:username::"
+          "valueFrom": "arn:aws:secretsmanager:ap-northeast-2:ACCOUNT_ID_PLACEHOLDER:secret:zenior-db-SzV74b:username::"
         },
         {
           "name": "SPRING_DATASOURCE_PASSWORD",
-          "valueFrom": "arn:aws:secretsmanager:ap-northeast-2:ACCOUNT_ID_PLACEHOLDER:secret:zenior-db:password::"
+          "valueFrom": "arn:aws:secretsmanager:ap-northeast-2:ACCOUNT_ID_PLACEHOLDER:secret:zenior-db-SzV74b:password::"
         }
       ],
       "logConfiguration": {
