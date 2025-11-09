@@ -1,5 +1,5 @@
 {
-  "family": "gateway-task-definition",
+  "family": "core-task-definition",
   "networkMode": "awsvpc",
   "requiresCompatibilities": ["FARGATE"],
   "cpu": "512",
