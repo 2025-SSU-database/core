@@ -31,5 +31,5 @@ COPY --from=build /app/build/libs/*.jar app.jar
 # Expose port (default dev mode uses 8081, prod uses 8080)
 EXPOSE 8081
 
-# Run application with dev profile by default
-ENTRYPOINT ["java", "-jar", "app.jar", "--spring.profiles.active=dev"]
+# Run application with prod profile
+ENTRYPOINT ["java", "-jar", "app.jar", "--spring.profiles.active=prod"]
