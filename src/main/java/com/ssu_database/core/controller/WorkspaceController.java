@@ -11,6 +11,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -41,8 +42,11 @@ public class WorkspaceController {
      */
     @PostMapping
     public ResponseEntity<WorkspaceResponse> createWorkspace(
-            @RequestHeader("X-User-Id") String cognitoUserId,  // TODO: JWT 토큰에서 추출하도록 변경
+            Authentication authentication,  // TODO: JWT 토큰에서 추출하도록 변경
             @Valid @RequestBody WorkspaceCreateRequest request) {
+
+        String cognitoUserId = authentication.getName();
+
         WorkspaceResponse response = workspaceService.create(cognitoUserId, request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
@@ -75,7 +79,9 @@ public class WorkspaceController {
      */
     @GetMapping("/my")
     public ResponseEntity<List<WorkspaceResponse>> getMyWorkspaces(
-            @RequestHeader("X-User-Id") String cognitoUserId) {  // TODO: JWT 토큰에서 추출하도록 변경
+            Authentication authentication) {
+
+        String cognitoUserId = authentication.getName();
         return ResponseEntity.ok(workspaceService.getUserWorkspaces(cognitoUserId));
     }
 
@@ -86,7 +92,10 @@ public class WorkspaceController {
     @DeleteMapping("/{workspaceId}")
     public ResponseEntity<Void> deleteWorkspace(
             @PathVariable String workspaceId,
-            @RequestHeader("X-User-Id") String cognitoUserId) {
+            Authentication authentication) {
+
+        String cognitoUserId = authentication.getName();
+
         workspaceService.delete(workspaceId, cognitoUserId);
         return ResponseEntity.noContent().build();
     }
@@ -94,9 +103,11 @@ public class WorkspaceController {
     // 워크스페이스 정보 수정 (이름 변경 등), Owner, Admin 가능
     @PatchMapping("/{workspaceId}")
     public ResponseEntity<WorkspaceResponse> updateWorkspace(
-            @RequestHeader("X-User-Id") String cognitoUserId,
+            Authentication authentication,
             @PathVariable String workspaceId,
             @Valid @RequestBody WorkspaceUpdateRequest request) {
+
+        String cognitoUserId = authentication.getName();
 
         WorkspaceResponse response = workspaceService.updateWorkspace(cognitoUserId, workspaceId, request);
         return ResponseEntity.ok(response);
@@ -104,9 +115,11 @@ public class WorkspaceController {
 
     @PostMapping("/{workspaceId}/members")
     public ResponseEntity<WorkspaceMemberResponse> inviteMember(
-            @RequestHeader("X-User-Id") String cognitoUserId,
+            Authentication authentication,
             @PathVariable String workspaceId,
             @Valid @RequestBody WorkspaceInviteRequest request) {
+
+        String cognitoUserId = authentication.getName();
 
         WorkspaceMemberResponse response = workspaceService.inviteMember(cognitoUserId, workspaceId, request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);

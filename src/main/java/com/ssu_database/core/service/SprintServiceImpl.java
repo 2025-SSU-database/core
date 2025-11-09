@@ -196,14 +196,14 @@ public class SprintServiceImpl implements SprintService {
         if (!sprint.getProject().getId().equals(projectId)) {
             log.warn("프로젝트 ID 불일치: requestedProjectId={}, actualProjectId={}",
                     projectId, sprint.getProject().getId());
-            throw new EntityNotFoundException(ErrorCode.SPRINT_NOT_FOUND);
+            throw new EntityNotFoundException(ErrorCode.PROJECT_NOT_FOUND);
         }
 
         // 2. 요청된 workspaceId와 스프린트의 (상위) workspaceId가 일치하는지 확인
         if (!sprint.getProject().getWorkspace().getId().equals(workspaceId)) {
             log.warn("워크스페이스 ID 불일치: requestedWorkspaceId={}, actualWorkspaceId={}",
                     workspaceId, sprint.getProject().getWorkspace().getId());
-            throw new EntityNotFoundException(ErrorCode.SPRINT_NOT_FOUND); // 404로 응답
+            throw new EntityNotFoundException(ErrorCode.WORKSPACE_NOT_FOUND); // 404로 응답
         }
         return sprint;
     }

@@ -8,6 +8,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -22,10 +23,12 @@ public class SprintController {
     // 1. 스프린트 생성
     @PostMapping
     public ResponseEntity<SprintResponse> createSprint(
-            @RequestHeader("X-User-Id") String cognitoUserId,
+            Authentication authentication,
             @PathVariable String workspaceId,
             @PathVariable Long projectId,
             @Valid @RequestBody SprintCreateRequest request) {
+
+        String cognitoUserId = authentication.getName();
 
         SprintResponse response = sprintService.create(cognitoUserId, workspaceId, projectId, request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
@@ -34,9 +37,11 @@ public class SprintController {
     // 2. 해당 프로젝트의 모든 스프린트 조회
     @GetMapping
     public ResponseEntity<List<SprintResponse>> getSprintsByProject(
-            @RequestHeader("X-User-Id") String cognitoUserId,
+            Authentication authentication,
             @PathVariable String workspaceId,
             @PathVariable Long projectId) {
+
+        String cognitoUserId = authentication.getName();
 
         List<SprintResponse> responses = sprintService.findAllByProject(cognitoUserId,workspaceId, projectId);
         return ResponseEntity.ok(responses);
@@ -45,10 +50,12 @@ public class SprintController {
     // 3. 특정 스프린트 상세 조회
     @GetMapping("/{sprintId}")
     public ResponseEntity<SprintResponse> getSprintById(
-            @RequestHeader("X-User-Id") String cognitoUserId,
+            Authentication authentication,
             @PathVariable String workspaceId,
             @PathVariable Long projectId,
             @PathVariable Long sprintId) {
+
+        String cognitoUserId = authentication.getName();
 
         SprintResponse response = sprintService.findById(cognitoUserId,workspaceId, projectId, sprintId);
         return ResponseEntity.ok(response);
@@ -57,11 +64,13 @@ public class SprintController {
     // 4. 특정 스프린트 수정
     @PatchMapping("/{sprintId}") // 부분 수정이므로 PATCH 사용
     public ResponseEntity<SprintResponse> updateSprint(
-            @RequestHeader("X-User-Id") String cognitoUserId,
+            Authentication authentication,
             @PathVariable String workspaceId,
             @PathVariable Long projectId,
             @PathVariable Long sprintId,
-            @Valid @RequestBody SprintUpdateRequest request) { //
+            @Valid @RequestBody SprintUpdateRequest request) {
+
+        String cognitoUserId = authentication.getName();
 
         SprintResponse response = sprintService.update(cognitoUserId, workspaceId, projectId, sprintId, request);
         return ResponseEntity.ok(response);
@@ -70,10 +79,12 @@ public class SprintController {
     // 5. 특정 스프린트 삭제
     @DeleteMapping("/{sprintId}")
     public ResponseEntity<Void> deleteSprint(
-            @RequestHeader("X-User-Id") String cognitoUserId,
+            Authentication authentication,
             @PathVariable String workspaceId,
             @PathVariable Long projectId,
             @PathVariable Long sprintId) {
+
+        String cognitoUserId = authentication.getName();
 
         sprintService.delete(cognitoUserId, workspaceId, projectId, sprintId);
         return ResponseEntity.noContent().build();

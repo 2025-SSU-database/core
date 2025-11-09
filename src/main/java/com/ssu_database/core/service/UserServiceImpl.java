@@ -129,6 +129,7 @@ public class UserServiceImpl implements UserService {
         User userToDelete = userRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException(ErrorCode.USER_NOT_FOUND));
 
+        // 권한 체크: 본인만 삭제 가능
         if (!requestUser.getId().equals(userToDelete.getId())) {
             // (관리자 기능 추가 시, 여기서 체크)
             log.warn("사용자 삭제 권한 거부: cognitoUserId={}가 id={} 삭제를 시도함", cognitoUserId, id);
