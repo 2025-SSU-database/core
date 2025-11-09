@@ -37,6 +37,10 @@
           "valueFrom": "arn:aws:secretsmanager:ap-northeast-2:ACCOUNT_ID_PLACEHOLDER:secret:zenior-db-SzV74b:host::"
         },
         {
+          "name": "SPRING_DATASOURCE_PORT",
+          "valueFrom": "arn:aws:secretsmanager:ap-northeast-2:ACCOUNT_ID_PLACEHOLDER:secret:zenior-db-SzV74b:port::"
+        },
+        {
           "name": "SPRING_DATASOURCE_USERNAME",
           "valueFrom": "arn:aws:secretsmanager:ap-northeast-2:ACCOUNT_ID_PLACEHOLDER:secret:zenior-db-SzV74b:username::"
         },
