@@ -37,7 +37,7 @@ spring:
     activate:
       on-profile: prod
   datasource:
-    url: jdbc:mysql:${SPRING_DATASOURCE_URL}:${SPRING_DATASOURCE_PORT}/prd
+    url: jdbc:mysql://${SPRING_DATASOURCE_URL}:${SPRING_DATASOURCE_PORT}/prd
     username: ${SPRING_DATASOURCE_USERNAME}
     password: ${SPRING_DATASOURCE_PASSWORD}
     driver-class-name: com.mysql.cj.jdbc.Driver
