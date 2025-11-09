@@ -1,5 +1,5 @@
 {
-  "family": "core-task-definition",
+  "family": "gateway-task-definition",
   "networkMode": "awsvpc",
   "requiresCompatibilities": ["FARGATE"],
   "cpu": "512",
@@ -9,7 +9,7 @@
   "containerDefinitions": [
     {
       "name": "core",
-      "image": "ACCOUNT_ID_PLACEHOLDER.dkr.ecr.ap-northeast-2.amazonaws.com/core:latest",
+      "image": "ACCOUNT_ID_PLACEHOLDER.dkr.ecr.ap-northeast-2.amazonaws.com/zenior/core:latest",
       "essential": true,
       "portMappings": [
         {
@@ -23,18 +23,26 @@
           "value": "prod"
         },
         {
-          "name": "SPRING_DATASOURCE_URL",
-          "value": "DB_URL_PLACEHOLDER"
+          "name": "COGNITO_REGION",
+          "value": "ap-northeast-2"
         }
       ],
       "secrets": [
         {
-          "name": "SPRING_DATASOURCE_PASSWORD",
-          "valueFrom": "arn:aws:secretsmanager:ap-northeast-2:ACCOUNT_ID_PLACEHOLDER:secret:zenior-db-SzV74b:password::"
+          "name": "COGNITO_USER_POOL_ID",
+          "valueFrom": "arn:aws:secretsmanager:ap-northeast-2:ACCOUNT_ID_PLACEHOLDER:secret:cognito:COGNITO_USER_POOL_ID::"
+        },
+        {
+          "name": "SPRING_DATASOURCE_URL",
+          "valueFrom": "arn:aws:secretsmanager:ap-northeast-2:ACCOUNT_ID_PLACEHOLDER:secret:zenior-db:host::"
         },
         {
           "name": "SPRING_DATASOURCE_USERNAME",
-          "valueFrom": "arn:aws:secretsmanager:ap-northeast-2:ACCOUNT_ID_PLACEHOLDER:secret:zenior-db-SzV74b:username::"
+          "valueFrom": "arn:aws:secretsmanager:ap-northeast-2:ACCOUNT_ID_PLACEHOLDER:secret:zenior-db:username::"
+        },
+        {
+          "name": "SPRING_DATASOURCE_PASSWORD",
+          "valueFrom": "arn:aws:secretsmanager:ap-northeast-2:ACCOUNT_ID_PLACEHOLDER:secret:zenior-db:password::"
         }
       ],
       "logConfiguration": {

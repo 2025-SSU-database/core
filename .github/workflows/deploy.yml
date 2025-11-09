@@ -2,7 +2,7 @@ name: Deploy Core Service to ECS
 
 on:
   push:
-    branches: [main, master]
+    branches: [main]
   workflow_dispatch:
 
 env:
