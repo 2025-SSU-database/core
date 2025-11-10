@@ -15,7 +15,8 @@ public class SecurityConfig {
     private static final String[] SWAGGER_URLS = {
             "/swagger-ui.html",    // Swagger UI 페이지
             "/swagger-ui/**",      // Swagger UI 리소스 (CSS, JS)
-            "/v3/api-docs/**"      // API 명세서(JSON)
+            "/v3/api-docs/**",      // API 명세서(JSON)
+            "/actuator/**"         // Actuator 엔드포인트
     };
 
     @Bean
