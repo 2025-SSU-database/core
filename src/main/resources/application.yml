@@ -85,6 +85,8 @@ management:
       probes:
         enabled: true
   health:
+    diskspace:
+      enabled: false
     db:
       enabled: false
     livenessState:
