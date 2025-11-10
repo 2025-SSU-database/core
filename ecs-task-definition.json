@@ -64,7 +64,7 @@
       "healthCheck": {
         "command": [
           "CMD-SHELL",
-          "curl -f http://localhost:8081/actuator/health || exit 1"
+          "wget --no-verbose --tries=1 -O /dev/null http://localhost:8081/actuator/health || exit 1"
         ],
         "interval": 30,
         "timeout": 5,
