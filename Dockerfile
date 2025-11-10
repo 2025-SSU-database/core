@@ -21,6 +21,9 @@ RUN ./gradlew bootJar --no-daemon -x test
 FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
 
+RUN apk add --no-cache curl
+# -------------
+
 # Create non-root user
 RUN addgroup -S spring && adduser -S spring -G spring
 USER spring:spring
@@ -28,7 +31,7 @@ USER spring:spring
 # Copy built jar from build stage
 COPY --from=build /app/build/libs/*.jar app.jar
 
-# Expose port (default dev mode uses 8081, prod uses 8080)
+# Expose port (prod profile uses 8081 as per logs)
 EXPOSE 8081
 
 # Run application with prod profile
