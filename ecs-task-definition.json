@@ -30,7 +30,7 @@
       "secrets": [
         {
           "name": "COGNITO_USER_POOL_ID",
-          "valueFrom": "arn:aws:secretsmanager:ap-northeast-2:ACCOUNT_ID_PLACEHOLDER:secret:cognito-L3Q2IJ:COGNITO_USER_POOL_ID::"
+          "valueFrom": "arn:aws:secretsmanager:ap-northeast-2:ACCOUNT_ID_PLACEHOLDER:secret:cognito-nISPMQ:COGNITO_USER_POOL_ID::"
         },
         {
           "name": "SPRING_DATASOURCE_HOST",
