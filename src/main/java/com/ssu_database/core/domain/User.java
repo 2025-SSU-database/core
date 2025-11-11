@@ -25,6 +25,9 @@ public class User extends BaseTimeEntity{
     @Column(name = "cognito_user_id", nullable = false, unique = true)
     private String cognitoUserId;
 
+    @Column(nullable = false, unique = true, length = 100)
+    private String subdomain;
+
     @Column(nullable = false, unique = true)
     private String email;
 

@@ -15,6 +15,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     Optional<User> findByCognitoUserId(String cognitoUserId);
 
+    boolean existsBySubdomain(String subdomain);
+
     boolean existsByEmail(String email);
 
     boolean existsByCognitoUserId(String cognitoUserId);

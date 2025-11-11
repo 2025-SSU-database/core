@@ -2,6 +2,7 @@ package com.ssu_database.core.controller;
 
 import com.ssu_database.core.dto.request.UserCreateRequest;
 import com.ssu_database.core.dto.request.UserUpdateRequest;
+import com.ssu_database.core.dto.response.SubdomainCheckResponse;
 import com.ssu_database.core.dto.response.UserResponse;
 import com.ssu_database.core.service.UserService;
 import jakarta.validation.Valid;
@@ -54,6 +55,16 @@ public class UserController {
             @PathVariable String name) {
         String cognitoUserId = authentication.getName();
         return ResponseEntity.ok(userService.findByName(name));
+    }
+
+    /**
+     * 서브도메인 중복 체크
+     * GET /api/workspaces/check-subdomain?subdomain=myworkspace
+     */
+    @GetMapping("/check-subdomain")
+    public ResponseEntity<SubdomainCheckResponse> checkSubdomain(
+            @RequestParam String subdomain) {
+        return ResponseEntity.ok(userService.checkSubdomainAvailability(subdomain));
     }
 
     // 사용자 생성

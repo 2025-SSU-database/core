@@ -3,6 +3,7 @@ package com.ssu_database.core.service;
 import com.ssu_database.core.domain.User;
 import com.ssu_database.core.dto.request.UserCreateRequest;
 import com.ssu_database.core.dto.request.UserUpdateRequest;
+import com.ssu_database.core.dto.response.SubdomainCheckResponse;
 import com.ssu_database.core.dto.response.UserResponse;
 import com.ssu_database.core.exception.ErrorCode;
 import com.ssu_database.core.exception.custom.AccessDeniedException;
@@ -47,6 +48,16 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
+    public SubdomainCheckResponse checkSubdomainAvailability(String subdomain) {
+        log.debug("서브도메인 중복 체크: subdomain={}", subdomain);
+        boolean exists = userRepository.existsBySubdomain(subdomain);
+        if (exists) {
+            return SubdomainCheckResponse.unavailable(subdomain);
+        }
+        return SubdomainCheckResponse.available(subdomain);
+    }
+
+    @Override
     @Transactional
     public UserResponse create(UserCreateRequest request) {
         log.info("사용자 생성 요청: email={}", request.getEmail());
@@ -59,6 +70,11 @@ public class UserServiceImpl implements UserService {
         // Cognito User ID 중복 체크
         if (userRepository.existsByCognitoUserId(request.getCognitoUserId())) {
             throw new DuplicateEntityException(ErrorCode.DUPLICATE_COGNITO_USER_ID);
+        }
+
+        // 서브도메인 중복체크
+        if(userRepository.existsBySubdomain(request.getSubdomain())) {
+            throw new DuplicateEntityException(ErrorCode.DUPLICATE_SUBDOMAIN);
         }
 
         User user = User.builder()

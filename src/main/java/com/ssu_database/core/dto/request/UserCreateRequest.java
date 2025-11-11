@@ -28,5 +28,7 @@ public class UserCreateRequest {
     private String avatarUrl;
 
     private String preferredLanguage;
+
+    private String subdomain;
 }
 

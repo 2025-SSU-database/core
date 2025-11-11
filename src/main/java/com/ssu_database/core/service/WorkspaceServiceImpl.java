@@ -38,15 +38,7 @@ public class WorkspaceServiceImpl implements WorkspaceService {
     private final WorkspaceMemberRepository workspaceMemberRepository;
     private final UserRepository userRepository;
 
-    @Override
-    public SubdomainCheckResponse checkSubdomainAvailability(String subdomain) {
-        log.debug("서브도메인 중복 체크: subdomain={}", subdomain);
-        boolean exists = workspaceRepository.existsBySubdomain(subdomain);
-        if (exists) {
-            return SubdomainCheckResponse.unavailable(subdomain);
-        }
-        return SubdomainCheckResponse.available(subdomain);
-    }
+
 
     @Override
     @Transactional
@@ -55,10 +47,6 @@ public class WorkspaceServiceImpl implements WorkspaceService {
 
         //cognitoUserId로 User 조회
         User user = findByCognitoUserIdInternal(cognitoUserId);
-
-        if (workspaceRepository.existsBySubdomain(request.getSubdomain())) {
-            throw new DuplicateEntityException(ErrorCode.DUPLICATE_SUBDOMAIN);
-        }
 
         Workspace workspace = Workspace.builder()
                 .id(UUID.randomUUID().toString())

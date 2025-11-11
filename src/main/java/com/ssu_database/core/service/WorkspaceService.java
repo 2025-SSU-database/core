@@ -12,10 +12,6 @@ import java.util.List;
 
 public interface WorkspaceService {
 
-    /**
-     * 서브도메인 중복 체크
-     */
-    SubdomainCheckResponse checkSubdomainAvailability(String subdomain);
 
     /**
      * 워크스페이스 생성
