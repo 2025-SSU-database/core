@@ -23,15 +23,7 @@ public class WorkspaceController {
 
     private final WorkspaceService workspaceService;
 
-    /**
-     * 서브도메인 중복 체크
-     * GET /api/workspaces/check-subdomain?subdomain=myworkspace
-     */
-    @GetMapping("/check-subdomain")
-    public ResponseEntity<SubdomainCheckResponse> checkSubdomain(
-            @RequestParam String subdomain) {
-        return ResponseEntity.ok(workspaceService.checkSubdomainAvailability(subdomain));
-    }
+
 
     /**
      * 워크스페이스 생성
@@ -59,16 +51,6 @@ public class WorkspaceController {
     public ResponseEntity<WorkspaceResponse> getWorkspace(
             @PathVariable String workspaceId) {
         return ResponseEntity.ok(workspaceService.findById(workspaceId));
-    }
-
-    /**
-     * 서브도메인으로 워크스페이스 조회
-     * GET /api/workspaces/subdomain/{subdomain}
-     */
-    @GetMapping("/subdomain/{subdomain}")
-    public ResponseEntity<WorkspaceResponse> getWorkspaceBySubdomain(
-            @PathVariable String subdomain) {
-        return ResponseEntity.ok(workspaceService.findBySubdomain(subdomain));
     }
 
     /**

@@ -20,10 +20,12 @@ public class UserResponse {
     private String email;
     private String name;
     private String cognitoUserId;
+    private String subdomain;
     private String avatarUrl;
     private String preferredLanguage;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
+
 
     public static UserResponse from(User user) {
         return UserResponse.builder()
@@ -31,6 +33,7 @@ public class UserResponse {
                 .email(user.getEmail())
                 .name(user.getName())
                 .cognitoUserId(user.getCognitoUserId())
+                .subdomain(user.getSubdomain())
                 .avatarUrl(user.getAvatarUrl())
                 .preferredLanguage(user.getPreferredLanguage())
                 .createdAt(user.getCreatedAt())
@@ -43,6 +46,7 @@ public class UserResponse {
                 .id(user.getId())
                 .email(user.getEmail())
                 .name(user.getName())
+                .subdomain(user.getSubdomain())
                 .avatarUrl(user.getAvatarUrl())
                 .preferredLanguage(user.getPreferredLanguage())
                 .build();

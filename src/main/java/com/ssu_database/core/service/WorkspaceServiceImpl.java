@@ -39,36 +39,20 @@ public class WorkspaceServiceImpl implements WorkspaceService {
     private final UserRepository userRepository;
 
     @Override
-    public SubdomainCheckResponse checkSubdomainAvailability(String subdomain) {
-        log.debug("서브도메인 중복 체크: subdomain={}", subdomain);
-        boolean exists = workspaceRepository.existsBySubdomain(subdomain);
-        if (exists) {
-            return SubdomainCheckResponse.unavailable(subdomain);
-        }
-        return SubdomainCheckResponse.available(subdomain);
-    }
-
-    @Override
     @Transactional
     public WorkspaceResponse create(String cognitoUserId, WorkspaceCreateRequest request) {
-        log.info("워크스페이스 생성 요청: cognitoUserId={}, subdomain={}", cognitoUserId, request.getSubdomain());
+        log.info("워크스페이스 생성 요청: cognitoUserId={}", cognitoUserId);
 
         //cognitoUserId로 User 조회
         User user = findByCognitoUserIdInternal(cognitoUserId);
 
-        if (workspaceRepository.existsBySubdomain(request.getSubdomain())) {
-            throw new DuplicateEntityException(ErrorCode.DUPLICATE_SUBDOMAIN);
-        }
-
         Workspace workspace = Workspace.builder()
                 .id(UUID.randomUUID().toString())
                 .name(request.getName())
-                .subdomain(request.getSubdomain())
                 .build();
 
         Workspace savedWorkspace = workspaceRepository.save(workspace);
-        log.info("워크스페이스 생성 완료: workspaceId={}, subdomain={}",
-                savedWorkspace.getId(), savedWorkspace.getSubdomain());
+        log.info("워크스페이스 생성 완료: workspaceId={}", savedWorkspace.getId());
 
         WorkspaceMember member = WorkspaceMember.builder()
                 .user(user) // 조회한 user 객체 사용
@@ -88,14 +72,6 @@ public class WorkspaceServiceImpl implements WorkspaceService {
     public WorkspaceResponse findById(String workspaceId) {
         log.debug("워크스페이스 조회: workspaceId={}", workspaceId);
         Workspace workspace = workspaceRepository.findById(workspaceId)
-                .orElseThrow(() -> new EntityNotFoundException(ErrorCode.WORKSPACE_NOT_FOUND));
-        return WorkspaceResponse.from(workspace);
-    }
-
-    @Override
-    public WorkspaceResponse findBySubdomain(String subdomain) {
-        log.debug("서브도메인으로 워크스페이스 조회: subdomain={}", subdomain);
-        Workspace workspace = workspaceRepository.findBySubdomain(subdomain)
                 .orElseThrow(() -> new EntityNotFoundException(ErrorCode.WORKSPACE_NOT_FOUND));
         return WorkspaceResponse.from(workspace);
     }
