@@ -9,7 +9,9 @@ import java.util.List;
 import java.util.ArrayList;
 
 @Entity
-@Table(name = "users")
+@Table(name = "users",
+    uniqueConstraints = @UniqueConstraint(columnNames = "subdomain")
+)
 @Getter @Setter
 @NoArgsConstructor
 @AllArgsConstructor

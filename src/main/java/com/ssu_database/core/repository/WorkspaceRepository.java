@@ -7,8 +7,4 @@ import org.springframework.stereotype.Repository;
 import java.util.Optional;
 
 @Repository
-public interface WorkspaceRepository extends JpaRepository<Workspace, String> {
-
-    Optional<Workspace> findBySubdomain(String subdomain);
-
-}
+public interface WorkspaceRepository extends JpaRepository<Workspace, String> { }

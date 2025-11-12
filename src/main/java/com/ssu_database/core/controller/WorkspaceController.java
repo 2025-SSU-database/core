@@ -54,16 +54,6 @@ public class WorkspaceController {
     }
 
     /**
-     * 서브도메인으로 워크스페이스 조회
-     * GET /api/workspaces/subdomain/{subdomain}
-     */
-    @GetMapping("/subdomain/{subdomain}")
-    public ResponseEntity<WorkspaceResponse> getWorkspaceBySubdomain(
-            @PathVariable String subdomain) {
-        return ResponseEntity.ok(workspaceService.findBySubdomain(subdomain));
-    }
-
-    /**
      * 사용자가 속한 워크스페이스 목록 조회
      * GET /api/workspaces/my
      *

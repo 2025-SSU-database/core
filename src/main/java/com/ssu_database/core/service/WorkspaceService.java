@@ -24,11 +24,6 @@ public interface WorkspaceService {
     WorkspaceResponse findById(String workspaceId);
 
     /**
-     * 서브도메인으로 워크스페이스 조회
-     */
-    WorkspaceResponse findBySubdomain(String subdomain);
-
-    /**
      * 사용자가 속한 워크스페이스 목록 조회
      */
     List<WorkspaceResponse> getUserWorkspaces(String cognitoUserId);

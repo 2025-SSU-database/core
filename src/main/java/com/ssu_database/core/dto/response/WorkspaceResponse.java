@@ -26,7 +26,6 @@ public class WorkspaceResponse {
         return WorkspaceResponse.builder()
                 .id(workspace.getId())
                 .name(workspace.getName())
-                .subdomain(workspace.getSubdomain())
                 .createdAt(workspace.getCreatedAt())
                 .updatedAt(workspace.getUpdatedAt())
                 .build();
@@ -36,7 +35,6 @@ public class WorkspaceResponse {
         return WorkspaceResponse.builder()
                 .id(workspace.getId())
                 .name(workspace.getName())
-                .subdomain(workspace.getSubdomain())
                 .role(role != null ? role.name() : null)
                 .createdAt(workspace.getCreatedAt())
                 .updatedAt(workspace.getUpdatedAt())

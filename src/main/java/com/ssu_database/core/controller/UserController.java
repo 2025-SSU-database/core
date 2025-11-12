@@ -79,6 +79,7 @@ public class UserController {
         UserCreateRequest updatedRequest = UserCreateRequest.builder()
                 .email(request.getEmail())
                 .name(request.getName())
+                .subdomain(request.getSubdomain())
                 .cognitoUserId(cognitoUserId)  // 헤더에서 추출한 값으로 덮어쓰기
                 .avatarUrl(request.getAvatarUrl())
                 .preferredLanguage(request.getPreferredLanguage())

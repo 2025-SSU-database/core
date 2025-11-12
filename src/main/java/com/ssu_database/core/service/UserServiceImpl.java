@@ -80,6 +80,7 @@ public class UserServiceImpl implements UserService {
         User user = User.builder()
                 .email(request.getEmail())
                 .name(request.getName())
+                .subdomain(request.getSubdomain())
                 .cognitoUserId(request.getCognitoUserId())
                 .avatarUrl(request.getAvatarUrl())
                 .preferredLanguage(request.getPreferredLanguage())
