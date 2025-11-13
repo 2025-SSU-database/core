@@ -26,11 +26,9 @@ public class ProjectServiceImpl implements ProjectService {
     private final WorkspaceRepository workspaceRepository;
     private final WorkspaceMemberRepository workspaceMemberRepository;
     private final UserRepository userRepository;
-    private final ProjectMemberRepository projectMemberRepository; //
-    private final JobRepository jobRepository;
+    private final ProjectMemberRepository projectMemberRepository;
     private final SprintRepository sprintRepository;
     private final BacklogRepository backlogRepository;
-
 
     /**
      * C - 프로젝트 생성
@@ -57,9 +55,6 @@ public class ProjectServiceImpl implements ProjectService {
             throw new AccessDeniedException(ErrorCode.PROJECT_ACCESS_DENIED, "프로젝트 생성 권한이 없습니다.");
         }
 
-        // PO를 요청자(requestUser) 자신으로 고정 (DB 재조회 불필요)
-        User productOwner = requestUser;
-
         //프로젝트 엔티티 생성
         Project project = Project.builder() //
                 .name(request.getName())
@@ -68,25 +63,20 @@ public class ProjectServiceImpl implements ProjectService {
                 .endDate(request.getEndDate())
                 .status(Project.ProjectStatus.IN_PROGRESS)
                 .workspace(workspace)
-                .productOwner(productOwner)
                 .build();
 
         Project savedProject = projectRepository.save(project);
         log.info("프로젝트 생성 완료: projectId={}", savedProject.getId());
 
-        // 6. PO 직무를 찾아서 설정
-        Job poJob = jobRepository.findByName("PO") //
-                .orElseThrow(() -> new EntityNotFoundException(ErrorCode.JOB_NOT_FOUND, "PO 직무가 DB에 존재하지 않습니다."));
+        // 프로젝트 생성자를 프로젝트 참여 멤버로 초기 할당
+        ProjectMember projectMember = ProjectMember.builder()
+            .project(savedProject)
+            .user(requestUser)
+            .joinedAt(LocalDateTime.now())
+            .build();
 
-        ProjectMember poMember = ProjectMember.builder() //
-                .project(savedProject)
-                .user(productOwner)
-                .jobRole(poJob)
-                .joinedAt(LocalDateTime.now())
-                .build();
-
-        projectMemberRepository.save(poMember);
-        log.info("프로젝트 PO 멤버 등록 완료: projectId={}, poUserId={}", savedProject.getId(), productOwner.getId());
+        projectMemberRepository.save(projectMember);
+        log.info("프로젝트 생성자 초기 할당 완료: projectId={}, userId={}", savedProject.getId(), requestUser.getId());
 
         return ProjectResponse.from(savedProject); //
     }
@@ -147,11 +137,9 @@ public class ProjectServiceImpl implements ProjectService {
         boolean isAdmin = workspaceMemberRepository.findByUserIdAndWorkspaceId(requestUser.getId(), workspaceId)
                 .map(member -> member.getRole() != WorkspaceMember.WorkspaceRole.MEMBER)
                 .orElse(false);
-        // requestUser.getId() 사용
-        boolean isPO = project.getProductOwner().getId().equals(requestUser.getId());
 
-        if (!isAdmin && !isPO) {
-            log.warn("프로젝트 수정 권한 거부: userId={}는 ADMIN 또는 PO가 아님", requestUser.getId());
+        if (!isAdmin) {
+            log.warn("프로젝트 수정 권한 거부: userId={}는 ADMIN이 아님", requestUser.getId());
             throw new AccessDeniedException(ErrorCode.PROJECT_ACCESS_DENIED);
         }
 

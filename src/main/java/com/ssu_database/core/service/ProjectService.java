@@ -29,8 +29,11 @@ public interface ProjectService {
      */
     ProjectResponse updateProject(String cognitoUserId, String workspaceId, Long projectId, ProjectUpdateRequest request);
 
+
     /**
      * 프로젝트 삭제
      */
     void deleteProject(String cognitoUserId, String workspaceId, Long projectId);
+
+
 }

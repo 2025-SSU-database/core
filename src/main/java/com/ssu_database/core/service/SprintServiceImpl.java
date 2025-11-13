@@ -220,11 +220,6 @@ public class SprintServiceImpl implements SprintService {
             throw new EntityNotFoundException(ErrorCode.PROJECT_NOT_FOUND); // 404로 응답
         }
 
-        // 2. (A) 프로젝트 PO(소유자)인지 검증
-        if (project.getProductOwner().getId().equals(user.getId())) {
-            return project; // PO이므로 통과
-        }
-
         // 3. (B) 워크스페이스 Admin/Owner인지 검증
         WorkspaceMember member = workspaceMemberRepository.findByUserIdAndWorkspaceId(user.getId(), workspaceId)
                 .orElseThrow(() -> new AccessDeniedException(ErrorCode.WORKSPACE_ACCESS_DENIED));

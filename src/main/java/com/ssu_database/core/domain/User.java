@@ -50,10 +50,6 @@ public class User extends BaseTimeEntity{
     @Builder.Default
     private List<ProjectMember> projectMembers = new ArrayList<>();
 
-    @OneToMany(mappedBy = "productOwner")
-    @Builder.Default
-    private List<Project> ownedProjects = new ArrayList<>();
-
     @OneToMany(mappedBy = "uploadedBy")
     @Builder.Default
     private List<ProjectDocument> uploadedDocuments = new ArrayList<>();
