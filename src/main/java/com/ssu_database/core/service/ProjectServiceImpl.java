@@ -8,7 +8,6 @@ import com.ssu_database.core.exception.ErrorCode;
 import com.ssu_database.core.exception.custom.AccessDeniedException;
 import com.ssu_database.core.exception.custom.EntityNotFoundException;
 import com.ssu_database.core.repository.*;
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
@@ -22,7 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class ProjectServiceImpl implements ProjectService {
 
-    private final ProjectRepository projectRepository; //
+    private final ProjectRepository projectRepository;
     private final WorkspaceRepository workspaceRepository;
     private final WorkspaceMemberRepository workspaceMemberRepository;
     private final UserRepository userRepository;
@@ -31,7 +30,7 @@ public class ProjectServiceImpl implements ProjectService {
     private final BacklogRepository backlogRepository;
 
     /**
-     * C - 프로젝트 생성
+     * C - 프로젝트 생성 (워크스페이스 ADMIN 이상만 가능)
      */
     @Override
     @Transactional
@@ -41,7 +40,10 @@ public class ProjectServiceImpl implements ProjectService {
         // cognitoUserId로 요청자(User) 조회
         User requestUser = findByCognitoUserIdInternal(cognitoUserId);
 
-        // 워크스페이스 접근 권한 확인
+        // 워크스페이스 역할 검증: ADMIN 이상만 프로젝트 생성 가능
+        checkWorkspaceRole(requestUser, workspaceId, WorkspaceMember.WorkspaceRole.ADMIN);
+
+        // 워크스페이스 조회
         Workspace workspace = workspaceRepository.findById(workspaceId)
                 .orElseThrow(() -> new EntityNotFoundException(ErrorCode.WORKSPACE_NOT_FOUND));
 
@@ -56,7 +58,7 @@ public class ProjectServiceImpl implements ProjectService {
         }
 
         //프로젝트 엔티티 생성
-        Project project = Project.builder() //
+        Project project = Project.builder()
                 .name(request.getName())
                 .description(request.getDescription())
                 .startDate(request.getStartDate())
@@ -67,7 +69,7 @@ public class ProjectServiceImpl implements ProjectService {
 
         Project savedProject = projectRepository.save(project);
         log.info("프로젝트 생성 완료: projectId={}", savedProject.getId());
-
+      
         // 프로젝트 생성자를 프로젝트 참여 멤버로 초기 할당
         ProjectMember projectMember = ProjectMember.builder()
             .project(savedProject)
@@ -82,7 +84,7 @@ public class ProjectServiceImpl implements ProjectService {
     }
 
     /**
-     * R - 특정 워크스페이스의 모든 프로젝트 조회
+     * R - 특정 워크스페이스의 모든 프로젝트 조회 (워크스페이스 MEMBER 이상 가능)
      */
     @Override
     public List<ProjectResponse> getProjectsByWorkspace(String cognitoUserId, String workspaceId) {
@@ -91,8 +93,8 @@ public class ProjectServiceImpl implements ProjectService {
         // cognitoUserId로 요청자(User) 조회
         User requestUser = findByCognitoUserIdInternal(cognitoUserId);
 
-        // requestUser 객체 전달
-        checkWorkspaceAccess(requestUser, workspaceId);
+        // 워크스페이스 역할 검증: MEMBER 이상 (조회 가능)
+        checkWorkspaceRole(requestUser, workspaceId, WorkspaceMember.WorkspaceRole.MEMBER);
 
         List<Project> projects = projectRepository.findByWorkspaceId(workspaceId);
         return projects.stream()
@@ -101,7 +103,7 @@ public class ProjectServiceImpl implements ProjectService {
     }
 
     /**
-     * R - 특정 프로젝트 상세 조회
+     * R - 특정 프로젝트 상세 조회 (워크스페이스 MEMBER 이상 가능)
      */
     @Override
     public ProjectResponse getProjectById(String cognitoUserId, String workspaceId, Long projectId) {
@@ -110,15 +112,15 @@ public class ProjectServiceImpl implements ProjectService {
         // cognitoUserId로 요청자(User) 조회
         User requestUser = findByCognitoUserIdInternal(cognitoUserId);
 
-        // requestUser 객체 전달
-        checkWorkspaceAccess(requestUser, workspaceId);
+        // 워크스페이스 역할 검증: MEMBER 이상
+        checkWorkspaceRole(requestUser, workspaceId, WorkspaceMember.WorkspaceRole.MEMBER);
 
         Project project = getProjectAndCheckOwnership(workspaceId, projectId);
         return ProjectResponse.from(project); //
     }
 
     /**
-     * U - 프로젝트 정보 수정
+     * U - 프로젝트 정보 수정 (워크스페이스 OWNER/ADMIN만 가능)
      */
     @Override
     @Transactional
@@ -128,9 +130,8 @@ public class ProjectServiceImpl implements ProjectService {
         // cognitoUserId로 요청자(User) 조회
         User requestUser = findByCognitoUserIdInternal(cognitoUserId);
 
-        //requestUser 객체 전달
-        checkWorkspaceAccess(requestUser, workspaceId);
-        Project project = getProjectAndCheckOwnership(workspaceId, projectId);
+        // 워크스페이스 역할 검증: ADMIN 이상만 수정 가능
+        checkWorkspaceRole(requestUser, workspaceId, WorkspaceMember.WorkspaceRole.ADMIN);
 
         // 수정 권한 확인: ADMIN 이상이거나 PO여야 함
         // requestUser.getId() 사용
@@ -156,7 +157,7 @@ public class ProjectServiceImpl implements ProjectService {
     }
 
     /**
-     * D - 프로젝트 삭제
+     * D - 프로젝트 삭제 (워크스페이스 OWNER만 가능)
      */
     @Override
     @Transactional
@@ -166,37 +167,27 @@ public class ProjectServiceImpl implements ProjectService {
         // cognitoUserId로 요청자(User) 조회
         User requestUser = findByCognitoUserIdInternal(cognitoUserId);
 
-        // 워크스페이스에 멤버인지 확인
-        // requestUser.getId() 사용
-        WorkspaceMember member = workspaceMemberRepository.findByUserIdAndWorkspaceId(requestUser.getId(), workspaceId)
-                .orElseThrow(() -> new AccessDeniedException(ErrorCode.WORKSPACE_ACCESS_DENIED));
-
-        // 멤버인데, Owner가 아니면 프로젝트 삭제 거부(권한 없음)
-        if (member.getRole() == WorkspaceMember.WorkspaceRole.MEMBER) {
-            log.warn("프로젝트 삭제 권한 거부: userId={}는 MEMBER임", requestUser.getId());
-            throw new AccessDeniedException(ErrorCode.PROJECT_ACCESS_DENIED, "프로젝트 삭제 권한이 없습니다.");
-        }
+        // 워크스페이스 역할 검증: OWNER만 삭제 가능
+        checkWorkspaceRole(requestUser, workspaceId, WorkspaceMember.WorkspaceRole.OWNER);
 
         Project project = getProjectAndCheckOwnership(workspaceId, projectId);
 
         log.info("자식 엔티티 Soft Delete 시작: projectId={}", projectId);
 
         // 2-1. 백로그 Soft Delete
-        List<Backlog> backlogs = backlogRepository.findAllByProjectId(projectId); // (Repository에 이 메소드 추가 필요)
+        List<Backlog> backlogs = backlogRepository.findAllByProjectId(projectId);
         backlogs.forEach(backlog -> {
-            // (Backlog의 @SQLDelete가 동작함)
             backlogRepository.delete(backlog);
         });
 
         // 2-2. 스프린트 Soft Delete
-        List<Sprint> sprints = sprintRepository.findAllByProjectId(projectId); //
+        List<Sprint> sprints = sprintRepository.findAllByProjectId(projectId);
         sprints.forEach(sprint -> {
-            // (Sprint의 @SQLDelete가 동작함)
             sprintRepository.delete(sprint);
         });
 
-        // 2-3. 프로젝트 멤버 Soft Delete (ProjectMember에도 @SQLDelete 적용 필요)
-        List<ProjectMember> members = projectMemberRepository.findAllByProjectId(projectId); // (Repository에 이 메소드 추가 필요)
+        // 2-3. 프로젝트 멤버 Soft Delete (역할 정보 삭제)
+        List<ProjectMember> members = projectMemberRepository.findAllByProjectId(projectId);
         members.forEach(pm -> {
             projectMemberRepository.delete(pm);
         });
@@ -239,5 +230,13 @@ public class ProjectServiceImpl implements ProjectService {
             throw new AccessDeniedException(ErrorCode.PROJECT_ACCESS_DENIED);
         }
         return project;
+    }
+
+    private void checkWorkspaceRole(User user, String workspaceId, WorkspaceMember.WorkspaceRole requiredRole) {
+        WorkspaceMember member = workspaceMemberRepository.findByUserIdAndWorkspaceId(user.getId(), workspaceId)
+                .orElseThrow(() -> new AccessDeniedException(ErrorCode.WORKSPACE_ACCESS_DENIED, "워크스페이스 멤버가 아닙니다."));
+        if (member.getRole().ordinal() > requiredRole.ordinal()) {
+            throw new AccessDeniedException(ErrorCode.ACCESS_DENIED, "필요한 권한이 없습니다. (요구 역할: " + requiredRole + ")");
+        }
     }
 }
