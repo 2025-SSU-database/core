@@ -12,6 +12,8 @@ import lombok.NoArgsConstructor;
 @Builder
 public class BacklogCreateRequest {
 
+    private Long sprintId; // optional: 스프린트 ID가 있으면 해당 스프린트에 할당
+
     @NotBlank(message = "백로그 제목은 필수입니다.")
     private String title;
 
