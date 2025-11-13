@@ -51,9 +51,6 @@ public class Sprint extends BaseTimeEntity {
     @OneToMany(mappedBy = "assignedSprint")
     private List<Backlog> backlogs = new ArrayList<>();
 
-    @OneToMany(mappedBy = "sprint")
-    private List<Document> documents = new ArrayList<>();
-
     @OneToOne(mappedBy = "sprint")
     private SprintReview sprintReview;
 
