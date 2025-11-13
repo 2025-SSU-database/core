@@ -17,9 +17,6 @@ public class ProjectResponse {
     private LocalDate endDate;
     private LocalDateTime createdAt;
 
-    // Product Owner의 간단한 정보를 포함할 수 있습니다.
-    private UserResponse productOwner;
-
     public static ProjectResponse from(Project project) {
         return ProjectResponse.builder()
                 .id(project.getId())
@@ -29,7 +26,6 @@ public class ProjectResponse {
                 .startDate(project.getStartDate())
                 .endDate(project.getEndDate())
                 .createdAt(project.getCreatedAt())
-                .productOwner(UserResponse.simpleFrom(project.getProductOwner()))
                 .build();
     }
 }

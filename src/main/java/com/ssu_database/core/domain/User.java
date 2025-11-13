@@ -51,12 +51,10 @@ public class User extends BaseTimeEntity{
     @Builder.Default
     private List<ProjectMember> projectMembers = new ArrayList<>();
 
-    // 사용자가 제품 책임자인 프로젝트 목록
-    @OneToMany(mappedBy = "productOwner")
+    @OneToMany(mappedBy = "uploadedBy")
     @Builder.Default
-    private List<Project> ownedProjects = new ArrayList<>();
+    private List<ProjectDocument> uploadedDocuments = new ArrayList<>();
 
-    // 활동 로그
     @OneToMany(mappedBy = "user")
     @Builder.Default
     private List<ActivityLog> activityLogs = new ArrayList<>();

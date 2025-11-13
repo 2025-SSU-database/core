@@ -25,10 +25,9 @@ public class ProjectServiceImpl implements ProjectService {
     private final WorkspaceRepository workspaceRepository;
     private final WorkspaceMemberRepository workspaceMemberRepository;
     private final UserRepository userRepository;
-    private final ProjectMemberRepository projectMemberRepository; // 역할(직무) 관리용
+    private final ProjectMemberRepository projectMemberRepository;
     private final SprintRepository sprintRepository;
     private final BacklogRepository backlogRepository;
-
 
     /**
      * C - 프로젝트 생성 (워크스페이스 ADMIN 이상만 가능)
@@ -48,8 +47,15 @@ public class ProjectServiceImpl implements ProjectService {
         Workspace workspace = workspaceRepository.findById(workspaceId)
                 .orElseThrow(() -> new EntityNotFoundException(ErrorCode.WORKSPACE_NOT_FOUND));
 
-        // PO를 요청자(requestUser) 자신으로 고정
-        User productOwner = requestUser;
+        // requestUser.getId() 사용
+        WorkspaceMember member = workspaceMemberRepository.findByUserIdAndWorkspaceId(requestUser.getId(), workspaceId)
+                .orElseThrow(() -> new AccessDeniedException(ErrorCode.WORKSPACE_ACCESS_DENIED));
+
+        // 멤버의 역할(Role) 확인
+        if (member.getRole() == WorkspaceMember.WorkspaceRole.MEMBER) {
+            log.warn("프로젝트 생성 권한 거부: userId={}는 MEMBER임", requestUser.getId());
+            throw new AccessDeniedException(ErrorCode.PROJECT_ACCESS_DENIED, "프로젝트 생성 권한이 없습니다.");
+        }
 
         //프로젝트 엔티티 생성
         Project project = Project.builder()
@@ -59,14 +65,22 @@ public class ProjectServiceImpl implements ProjectService {
                 .endDate(request.getEndDate())
                 .status(Project.ProjectStatus.IN_PROGRESS)
                 .workspace(workspace)
-                .productOwner(productOwner)
                 .build();
 
         Project savedProject = projectRepository.save(project);
         log.info("프로젝트 생성 완료: projectId={}", savedProject.getId());
+      
+        // 프로젝트 생성자를 프로젝트 참여 멤버로 초기 할당
+        ProjectMember projectMember = ProjectMember.builder()
+            .project(savedProject)
+            .user(requestUser)
+            .joinedAt(LocalDateTime.now())
+            .build();
 
+        projectMemberRepository.save(projectMember);
+        log.info("프로젝트 생성자 초기 할당 완료: projectId={}, userId={}", savedProject.getId(), requestUser.getId());
 
-        return ProjectResponse.from(savedProject);
+        return ProjectResponse.from(savedProject); //
     }
 
     /**
@@ -119,8 +133,16 @@ public class ProjectServiceImpl implements ProjectService {
         // 워크스페이스 역할 검증: ADMIN 이상만 수정 가능
         checkWorkspaceRole(requestUser, workspaceId, WorkspaceMember.WorkspaceRole.ADMIN);
 
-        Project project = getProjectAndCheckOwnership(workspaceId, projectId);
+        // 수정 권한 확인: ADMIN 이상이거나 PO여야 함
+        // requestUser.getId() 사용
+        boolean isAdmin = workspaceMemberRepository.findByUserIdAndWorkspaceId(requestUser.getId(), workspaceId)
+                .map(member -> member.getRole() != WorkspaceMember.WorkspaceRole.MEMBER)
+                .orElse(false);
 
+        if (!isAdmin) {
+            log.warn("프로젝트 수정 권한 거부: userId={}는 ADMIN이 아님", requestUser.getId());
+            throw new AccessDeniedException(ErrorCode.PROJECT_ACCESS_DENIED);
+        }
 
         project.updateDetails(
                 request.getName(),

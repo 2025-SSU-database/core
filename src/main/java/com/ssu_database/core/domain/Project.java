@@ -26,10 +26,6 @@ public class Project extends BaseTimeEntity {
     @JoinColumn(name = "workspace_id", nullable = false)
     private Workspace workspace;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "po_id", nullable = false)
-    private User productOwner;
-
     @Column(nullable = false)
     private String name;
 
