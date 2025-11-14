@@ -3,7 +3,6 @@ package com.ssu_database.core.controller;
 import com.ssu_database.core.dto.request.WorkspaceCreateRequest;
 import com.ssu_database.core.dto.request.WorkspaceInviteRequest;
 import com.ssu_database.core.dto.request.WorkspaceUpdateRequest;
-import com.ssu_database.core.dto.response.SubdomainCheckResponse;
 import com.ssu_database.core.dto.response.WorkspaceMemberResponse;
 import com.ssu_database.core.dto.response.WorkspaceResponse;
 import com.ssu_database.core.service.WorkspaceService;
