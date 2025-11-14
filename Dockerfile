@@ -35,4 +35,4 @@ COPY --from=build /app/build/libs/*.jar app.jar
 EXPOSE 8081
 
 # Run application with prod profile
-ENTRYPOINT ["java", "-jar", "app.jar", "--spring.profiles.active=prod"]
+ENTRYPOINT ["java", "-jar", "app.jar"]

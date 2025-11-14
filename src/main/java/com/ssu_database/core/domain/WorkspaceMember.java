@@ -27,6 +27,7 @@ public class WorkspaceMember {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
+    @Builder.Default
     private WorkspaceRole role = WorkspaceRole.MEMBER;
 
     @Column(name = "joined_at", nullable = false)
