@@ -14,6 +14,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import java.time.LocalDateTime;
 
 @Slf4j
 @Service
@@ -143,6 +144,8 @@ public class ProjectServiceImpl implements ProjectService {
             log.warn("프로젝트 수정 권한 거부: userId={}는 ADMIN이 아님", requestUser.getId());
             throw new AccessDeniedException(ErrorCode.PROJECT_ACCESS_DENIED);
         }
+
+        Project project = getProjectAndCheckOwnership(workspaceId, projectId);
 
         project.updateDetails(
                 request.getName(),

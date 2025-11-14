@@ -12,7 +12,8 @@ import java.util.ArrayList;
 @Table(name = "users",
     uniqueConstraints = @UniqueConstraint(columnNames = "subdomain")
 )
-@Getter @Setter
+@Getter 
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
@@ -50,10 +51,6 @@ public class User extends BaseTimeEntity{
     @OneToMany(mappedBy = "user")
     @Builder.Default
     private List<ProjectMember> projectMembers = new ArrayList<>();
-
-    @OneToMany(mappedBy = "uploadedBy")
-    @Builder.Default
-    private List<ProjectDocument> uploadedDocuments = new ArrayList<>();
 
     @OneToMany(mappedBy = "user")
     @Builder.Default
