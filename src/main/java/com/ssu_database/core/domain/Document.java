@@ -24,7 +24,6 @@ public class Document extends BaseTimeEntity {
         DAILY_SCRUM
     }
 
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

@@ -61,7 +61,6 @@ public class DocumentServiceImpl implements DocumentService {
 
         // 6. 문서 엔티티 생성 (S3 URL 포함, 빈 내용)
         Document document = new Document();
-        document.setId(documentId);
         document.setUrl(s3Url); // S3 URL 설정 (백업용)
         document.setContent("{}"); // 빈 JSON 문서 내용
         document.setStatus(0); // 기본 상태
