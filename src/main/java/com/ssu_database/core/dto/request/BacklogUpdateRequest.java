@@ -19,4 +19,12 @@ public class BacklogUpdateRequest {
 
     private Backlog.BacklogStatus status;
 
+    /**
+     * 스프린트 할당/해제를 위한 필드
+     * - null: 스프린트 변경 안 함
+     * - 0: 스프린트 할당 해제 (assignedSprint를 null로)
+     * - 양수: 해당 스프린트 ID로 할당
+     */
+    private Long sprintId;
+
 }
