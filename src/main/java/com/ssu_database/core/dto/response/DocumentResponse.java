@@ -19,7 +19,7 @@ import java.util.stream.Collectors;
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class DocumentResponse {
 
-    private Long id;
+    private String id;
     private Long projectId;
     private String url; // S3 URL (백업용)
     private String content; // 문서 내용

@@ -10,6 +10,7 @@ import org.hibernate.annotations.Where;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 @Entity
 @Table(name = "documents")
@@ -25,8 +26,7 @@ public class Document extends BaseTimeEntity {
     }
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    private String id;
 
     @Column(nullable = false)
     private String title;
@@ -49,4 +49,11 @@ public class Document extends BaseTimeEntity {
     
     @OneToMany(mappedBy = "document")
     private List<DocumentProject> documentProjects = new ArrayList<>();
+
+    @PrePersist
+    public void generateId() {
+        if (this.id == null) {
+            this.id = UUID.randomUUID().toString();
+        }
+    }
 }
