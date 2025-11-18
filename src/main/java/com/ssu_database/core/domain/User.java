@@ -64,6 +64,7 @@ public class User extends BaseTimeEntity{
 
     // 백로그 담당자 목록
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
+    @Builder.Default
     private List<BacklogAssignee> assignments = new ArrayList<>();
 
     // (참고) User에서 백로그 목록을 직접 가져오는 헬퍼 메서드

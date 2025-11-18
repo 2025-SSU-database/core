@@ -40,6 +40,7 @@ public class Project extends BaseTimeEntity {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
+    @Builder.Default
     private ProjectStatus status = ProjectStatus.IN_PROGRESS;
 
     @OneToMany(mappedBy = "project")

@@ -49,6 +49,7 @@ public class Backlog extends BaseTimeEntity {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
+    @Builder.Default
     private BacklogStatus status = BacklogStatus.TODO;
 
     @OneToMany(mappedBy = "backlog", cascade = CascadeType.ALL, orphanRemoval = true)

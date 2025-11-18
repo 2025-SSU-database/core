@@ -44,6 +44,7 @@ public class Sprint extends BaseTimeEntity {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
+    @Builder.Default
     private SprintStatus status = SprintStatus.PLANNED;
 
     private Byte progress;

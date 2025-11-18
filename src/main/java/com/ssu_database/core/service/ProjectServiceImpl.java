@@ -8,6 +8,8 @@ import com.ssu_database.core.exception.ErrorCode;
 import com.ssu_database.core.exception.custom.AccessDeniedException;
 import com.ssu_database.core.exception.custom.EntityNotFoundException;
 import com.ssu_database.core.repository.*;
+
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
@@ -41,12 +43,12 @@ public class ProjectServiceImpl implements ProjectService {
         // cognitoUserId로 요청자(User) 조회
         User requestUser = findByCognitoUserIdInternal(cognitoUserId);
 
-        // 워크스페이스 역할 검증: ADMIN 이상만 프로젝트 생성 가능
-        checkWorkspaceRole(requestUser, workspaceId, WorkspaceMember.WorkspaceRole.ADMIN);
-
-        // 워크스페이스 조회
+        // 워크스페이스 조회 (먼저 존재 여부 확인)
         Workspace workspace = workspaceRepository.findById(workspaceId)
                 .orElseThrow(() -> new EntityNotFoundException(ErrorCode.WORKSPACE_NOT_FOUND));
+
+        // 워크스페이스 역할 검증: ADMIN 이상만 프로젝트 생성 가능
+        checkWorkspaceRole(requestUser, workspaceId, WorkspaceMember.WorkspaceRole.ADMIN);
 
         // requestUser.getId() 사용
         WorkspaceMember member = workspaceMemberRepository.findByUserIdAndWorkspaceId(requestUser.getId(), workspaceId)
@@ -94,6 +96,10 @@ public class ProjectServiceImpl implements ProjectService {
         // cognitoUserId로 요청자(User) 조회
         User requestUser = findByCognitoUserIdInternal(cognitoUserId);
 
+        // 워크스페이스 존재 여부 확인
+        workspaceRepository.findById(workspaceId)
+                .orElseThrow(() -> new EntityNotFoundException(ErrorCode.WORKSPACE_NOT_FOUND));
+
         // 워크스페이스 역할 검증: MEMBER 이상 (조회 가능)
         checkWorkspaceRole(requestUser, workspaceId, WorkspaceMember.WorkspaceRole.MEMBER);
 
@@ -113,6 +119,10 @@ public class ProjectServiceImpl implements ProjectService {
         // cognitoUserId로 요청자(User) 조회
         User requestUser = findByCognitoUserIdInternal(cognitoUserId);
 
+        // 워크스페이스 존재 여부 확인
+        workspaceRepository.findById(workspaceId)
+                .orElseThrow(() -> new EntityNotFoundException(ErrorCode.WORKSPACE_NOT_FOUND));
+
         // 워크스페이스 역할 검증: MEMBER 이상
         checkWorkspaceRole(requestUser, workspaceId, WorkspaceMember.WorkspaceRole.MEMBER);
 
@@ -130,6 +140,10 @@ public class ProjectServiceImpl implements ProjectService {
 
         // cognitoUserId로 요청자(User) 조회
         User requestUser = findByCognitoUserIdInternal(cognitoUserId);
+
+        // 워크스페이스 존재 여부 확인
+        workspaceRepository.findById(workspaceId)
+                .orElseThrow(() -> new EntityNotFoundException(ErrorCode.WORKSPACE_NOT_FOUND));
 
         // 워크스페이스 역할 검증: ADMIN 이상만 수정 가능
         checkWorkspaceRole(requestUser, workspaceId, WorkspaceMember.WorkspaceRole.ADMIN);
@@ -169,6 +183,10 @@ public class ProjectServiceImpl implements ProjectService {
 
         // cognitoUserId로 요청자(User) 조회
         User requestUser = findByCognitoUserIdInternal(cognitoUserId);
+
+        // 워크스페이스 존재 여부 확인
+        workspaceRepository.findById(workspaceId)
+                .orElseThrow(() -> new EntityNotFoundException(ErrorCode.WORKSPACE_NOT_FOUND));
 
         // 워크스페이스 역할 검증: OWNER만 삭제 가능
         checkWorkspaceRole(requestUser, workspaceId, WorkspaceMember.WorkspaceRole.OWNER);

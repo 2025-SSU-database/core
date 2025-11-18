@@ -120,10 +120,20 @@ public class WorkspaceServiceImpl implements WorkspaceService {
     public WorkspaceMemberResponse updateMemberRole(String cognitoUserId, String workspaceId, Long memberId, WorkspaceMemberUpdateRoleRequest request) {
         log.info("워크스페이스 멤버 역할 변경 요청: cognitoUserId={}, workspaceId={}, targetMemberId={}", cognitoUserId, workspaceId, memberId);
 
-        // cognitoUserId로 요청자 조회
+        // 1. 요청자 조회
         User requestUser = findByCognitoUserIdInternal(cognitoUserId);
 
-        // 요청자가 OWNER인지 확인
+        // 2. 대상 멤버 존재 확인 (권한 검증 전에 먼저!)
+        WorkspaceMember targetMember = workspaceMemberRepository.findById(memberId)
+                .orElseThrow(() -> new EntityNotFoundException(ErrorCode.WORKSPACE_MEMBER_NOT_FOUND));
+
+        // 3. 대상 멤버가 이 워크스페이스 소속이 맞는지 확인
+        if (!targetMember.getWorkspace().getId().equals(workspaceId)) {
+            log.warn("멤버 역할 변경 실패: 대상 멤버(memberId={})가 해당 워크스페이스(workspaceId={}) 소속이 아님", memberId, workspaceId);
+            throw new EntityNotFoundException(ErrorCode.WORKSPACE_MEMBER_NOT_FOUND, "대상이 이 워크스페이스의 멤버가 아닙니다.");
+        }
+
+        // 4. 요청자가 OWNER인지 확인 (대상 멤버가 존재할 때만)
         WorkspaceMember requester = workspaceMemberRepository.findByUserIdAndWorkspaceId(requestUser.getId(), workspaceId)
                 .orElseThrow(() -> new AccessDeniedException(ErrorCode.WORKSPACE_ACCESS_DENIED));
 
@@ -132,17 +142,7 @@ public class WorkspaceServiceImpl implements WorkspaceService {
             throw new AccessDeniedException(ErrorCode.WORKSPACE_ACCESS_DENIED, "워크스페이스 OWNER만 역할을 변경할 수 있습니다.");
         }
 
-        // 3. 역할을 변경할 대상 멤버 조회
-        WorkspaceMember targetMember = workspaceMemberRepository.findById(memberId)
-                .orElseThrow(() -> new EntityNotFoundException(ErrorCode.WORKSPACE_MEMBER_NOT_FOUND));
-
-        // 4. (중요) 대상 멤버가 이 워크스페이스 소속이 맞는지 확인
-        if (!targetMember.getWorkspace().getId().equals(workspaceId)) {
-            log.warn("멤버 역할 변경 실패: 대상 멤버(memberId={})가 해당 워크스페이스(workspaceId={}) 소속이 아님", memberId, workspaceId);
-            throw new AccessDeniedException(ErrorCode.WORKSPACE_ACCESS_DENIED, "대상이 이 워크스페이스의 멤버가 아닙니다.");
-        }
-
-        // 5. (중요) OWNER의 역할은 변경할 수 없음
+        // 5. OWNER의 역할은 변경할 수 없음
         if (targetMember.getRole() == WorkspaceMember.WorkspaceRole.OWNER) {
             throw new AccessDeniedException(ErrorCode.ACCESS_DENIED, "워크스페이스 OWNER의 역할은 변경할 수 없습니다.");
         }
