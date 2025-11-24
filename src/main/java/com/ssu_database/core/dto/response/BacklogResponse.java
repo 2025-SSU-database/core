@@ -7,6 +7,7 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -24,6 +25,8 @@ public class BacklogResponse {
     private String title;
     private String description;
     private Integer priority;
+    private LocalDate startDate;
+    private LocalDate endDate;
     private Backlog.BacklogStatus status;
     private List<UserResponse> assignees; // 담당자 목록
     private LocalDateTime createdAt;
@@ -38,6 +41,8 @@ public class BacklogResponse {
                 .title(backlog.getTitle())
                 .description(backlog.getDescription())
                 .priority(backlog.getPriority())
+                .startDate(backlog.getStartDate())
+                .endDate(backlog.getEndDate())
                 .status(backlog.getStatus())
                 .assignees(backlog.getAssigneeUsers().stream()
                         .map(UserResponse::simpleFrom)
