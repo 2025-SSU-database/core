@@ -48,6 +48,9 @@ spring:
           timeout: 5000
           writetimeout: 5000
 
+zenior:
+  service-url: ${ZENIOR_SERVICE_URL}
+  
 server:
   port: 8081
 
@@ -134,6 +137,8 @@ management:
     readinessState:
       enabled: true
 
+zenior:
+  service-url: ${ZENIOR_SERVICE_URL}
 
 server:
   port: 8081

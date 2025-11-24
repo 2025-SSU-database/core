@@ -22,6 +22,9 @@ public class EmailServiceImpl implements EmailService {
     @Value("${spring.mail.username}")
     private String fromEmail;
 
+    @Value("${zenior.service-url}")
+    private String zeniorServiceUrl;
+
     @Async
     @Override
     public void sendInviteEmail(String email, String inviteCode, String workspaceName) {
@@ -31,7 +34,7 @@ public class EmailServiceImpl implements EmailService {
             message.setTo(email);
             message.setSubject("[" + workspaceName + "] 워크스페이스 초대");
 
-            String inviteLink = "http://localhost:3000/invite?code=" + inviteCode;
+            String inviteLink = zeniorServiceUrl + "/invite?code=" + inviteCode;
             String emailBody = String.format(
                 "안녕하세요!\n\n" +
                 "%s 워크스페이스에 초대되었습니다.\n\n" +
