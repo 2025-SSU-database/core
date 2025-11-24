@@ -29,6 +29,7 @@ public enum ErrorCode {
     WORKSPACE_ACCESS_DENIED(HttpStatus.FORBIDDEN, "W002", "워크스페이스 접근 권한이 없습니다."),
     WORKSPACE_MEMBER_NOT_FOUND(HttpStatus.NOT_FOUND, "W003", "워크스페이스 멤버를 찾을 수 없습니다."),
     DUPLICATE_SUBDOMAIN(HttpStatus.CONFLICT, "W004", "이미 사용중인 서브도메인입니다."),
+    WORKSPACE_PERMISSION_DENIED(HttpStatus.FORBIDDEN, "W005", "해당 작업을 수행할 권한이 없습니다. (ADMIN 이상 필요)"),
 
     // Project (프로젝트)
     PROJECT_NOT_FOUND(HttpStatus.NOT_FOUND, "P001", "프로젝트를 찾을 수 없습니다."),
@@ -52,7 +53,12 @@ public enum ErrorCode {
     DOCUMENT_ACCESS_DENIED(HttpStatus.FORBIDDEN, "D002", "문서 접근 권한이 없습니다."),
 
     // Job (직무)
-    JOB_NOT_FOUND(HttpStatus.NOT_FOUND, "J001", "직무를 찾을 수 없습니다.");
+    JOB_NOT_FOUND(HttpStatus.NOT_FOUND, "J001", "직무를 찾을 수 없습니다."),
+
+    // Invitation (초대)
+    INVITATION_NOT_FOUND(HttpStatus.NOT_FOUND, "I001", "초대 코드가 유효하지 않거나 만료되었습니다."),
+    INVITATION_EMAIL_MISMATCH(HttpStatus.FORBIDDEN, "I002", "초대받은 이메일과 로그인한 계정의 이메일이 일치하지 않습니다."),
+    INVITATION_ALREADY_MEMBER(HttpStatus.CONFLICT, "I003", "이미 해당 워크스페이스의 멤버입니다.");
 
     private final HttpStatus status;
     private final String code;

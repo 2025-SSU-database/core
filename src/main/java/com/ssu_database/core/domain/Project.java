@@ -52,13 +52,8 @@ public class Project extends BaseTimeEntity {
     @OneToMany(mappedBy = "project")
     private List<Backlog> backlogs = new ArrayList<>();
 
-    @ManyToMany(fetch = FetchType.LAZY)
-    @JoinTable(
-            name = "project_documents", // 1. 생성될 중간 테이블의 이름
-            joinColumns = @JoinColumn(name = "project_id"),      // 2. 이 테이블(Project)을 참조하는 키
-            inverseJoinColumns = @JoinColumn(name = "document_id") // 3. 반대편 테이블(Document)을 참조하는 키
-    )
-    private List<Document> documents = new ArrayList<>();
+    @OneToMany(mappedBy = "project")
+    private List<DocumentProject> documentProjects = new ArrayList<>();
 
     public enum ProjectStatus {
         IN_PROGRESS, COMPLETED, CANCELLED

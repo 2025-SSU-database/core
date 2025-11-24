@@ -1,10 +1,12 @@
 package com.ssu_database.core.domain;
 
+import com.ssu_database.core.annotation.ValidDateRange;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.SQLDelete;
 import org.hibernate.annotations.Where;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -16,6 +18,7 @@ import java.util.List;
 @Builder
 @SQLDelete(sql = "UPDATE backlogs SET deleted_at = CURRENT_TIMESTAMP WHERE id = ?")
 @Where(clause = "deleted_at IS NULL")
+@ValidDateRange(startDateField = "startDate", endDateField = "endDate")
 public class Backlog extends BaseTimeEntity {
 
     public enum BacklogStatus {
@@ -46,6 +49,12 @@ public class Backlog extends BaseTimeEntity {
     private String description;
 
     private Integer priority;
+
+    @Column(name = "start_date")
+    private LocalDate startDate;
+
+    @Column(name = "end_date")
+    private LocalDate endDate;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)

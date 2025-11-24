@@ -65,6 +65,8 @@ public class BacklogServiceImpl implements BacklogService {
                 .title(request.getTitle())
                 .description(request.getDescription())
                 .priority(request.getPriority())
+                .startDate(request.getStartDate())
+                .endDate(request.getEndDate())
                 .project(project)
                 .createdBy(requestUser)
                 .status(Backlog.BacklogStatus.TODO)
@@ -151,6 +153,8 @@ public class BacklogServiceImpl implements BacklogService {
         if (request.getDescription() != null) backlog.setDescription(request.getDescription());
         if (request.getPriority() != null) backlog.setPriority(request.getPriority());
         if (request.getStatus() != null) backlog.setStatus(request.getStatus());
+        if (request.getStartDate() != null) backlog.setStartDate(request.getStartDate());
+        if (request.getEndDate() != null) backlog.setEndDate(request.getEndDate());
 
         // 스프린트 할당/해제 로직
         if (request.getSprintId() != null) {
