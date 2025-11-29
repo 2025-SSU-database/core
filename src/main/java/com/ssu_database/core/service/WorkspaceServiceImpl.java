@@ -147,7 +147,13 @@ public class WorkspaceServiceImpl implements WorkspaceService {
             throw new AccessDeniedException(ErrorCode.ACCESS_DENIED, "워크스페이스 OWNER의 역할은 변경할 수 없습니다.");
         }
 
-        // 6. 역할 변경 (Dirty Checking으로 자동 UPDATE)
+        // 6. OWNER로 역할을 변경하려는 시도 방지
+        if (request.getRole() == WorkspaceMember.WorkspaceRole.OWNER) {
+            log.warn("멤버 역할 변경 실패: OWNER로 역할 변경 시도 - memberId={}", memberId);
+            throw new AccessDeniedException(ErrorCode.ACCESS_DENIED, "멤버를 OWNER로 변경할 수 없습니다. 워크스페이스에는 한 명의 OWNER만 존재할 수 있습니다.");
+        }
+
+        // 7. 역할 변경 (Dirty Checking으로 자동 UPDATE)
         targetMember.setRole(request.getRole());
         log.info("멤버 역할 변경 완료: targetMemberId={}가 {}로 변경됨", memberId, request.getRole().name());
 
