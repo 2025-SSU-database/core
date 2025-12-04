@@ -330,8 +330,6 @@ Authorization: Bearer {your-jwt-token}
 - **검증**: 초대 코드 유효성 및 사용자 정보 검증
 - **수락**: 워크스페이스 멤버 추가 후 Redis에서 코드 삭제
 
-자세한 내용은 [IMPLEMENTATION_GUIDE.md](./IMPLEMENTATION_GUIDE.md)를 참조하세요.
-
 ### 2. 이메일 발송
 
 Spring Mail과 Gmail SMTP를 사용하여 초대 이메일을 발송합니다:
