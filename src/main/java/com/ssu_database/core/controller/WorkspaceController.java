@@ -2,6 +2,7 @@ package com.ssu_database.core.controller;
 
 import com.ssu_database.core.dto.request.WorkspaceCreateRequest;
 import com.ssu_database.core.dto.request.WorkspaceInviteRequest;
+import com.ssu_database.core.dto.request.WorkspaceMemberUpdateRoleRequest;
 import com.ssu_database.core.dto.request.WorkspaceUpdateRequest;
 import com.ssu_database.core.dto.response.WorkspaceMemberResponse;
 import com.ssu_database.core.dto.response.WorkspaceResponse;
@@ -28,7 +29,7 @@ public class WorkspaceController {
      * 워크스페이스 생성
      * POST /api/workspaces
      *
-     * TODO: JWT 토큰에서 userId를 추출하도록 수정 필요
+     *
      * 현재는 임시로 요청 헤더에서 userId를 받음
      */
     @PostMapping
@@ -56,7 +57,7 @@ public class WorkspaceController {
      * 사용자가 속한 워크스페이스 목록 조회
      * GET /api/workspaces/my
      *
-     * TODO: JWT 토큰에서 userId를 추출하도록 수정 필요
+     *
      */
     @GetMapping("/my")
     public ResponseEntity<List<WorkspaceResponse>> getMyWorkspaces(
@@ -105,6 +106,23 @@ public class WorkspaceController {
         WorkspaceMemberResponse response = workspaceService.inviteMember(cognitoUserId, workspaceId, request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
 
+    }
+
+    /**
+     * 워크스페이스 멤버 권한 변경 (OWNER만 가능)
+     * PATCH /api/workspaces/{workspaceId}/members/{memberId}/role
+     */
+    @PatchMapping("/{workspaceId}/members/{memberId}/role")
+    public ResponseEntity<WorkspaceMemberResponse> updateMemberRole(
+            Authentication authentication,
+            @PathVariable String workspaceId,
+            @PathVariable Long memberId,
+            @Valid @RequestBody WorkspaceMemberUpdateRoleRequest request) {
+
+        String cognitoUserId = authentication.getName();
+
+        WorkspaceMemberResponse response = workspaceService.updateMemberRole(cognitoUserId, workspaceId, memberId, request);
+        return ResponseEntity.ok(response);
     }
 }
 
