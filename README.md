@@ -23,9 +23,6 @@ Zenior Core는 애자일 프로젝트 관리를 지원하는 백엔드 시스템
 - **OAuth2 Resource Server** - JWT 토큰 기반 인증
 - **OAuth2 Client** - 소셜 로그인 지원
 
-### 문서화
-- **SpringDoc OpenAPI 3** - API 문서 자동 생성 (Swagger UI)
-
 ### DevOps
 - **Docker** - 컨테이너화
 - **AWS ECS** - 컨테이너 오케스트레이션
