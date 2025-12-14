@@ -105,7 +105,35 @@ public class WorkspaceController {
 
         WorkspaceMemberResponse response = workspaceService.inviteMember(cognitoUserId, workspaceId, request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
 
+    /**
+     * 워크스페이스 멤버 목록 조회
+     * GET /api/workspaces/{workspaceId}/members
+     */
+    @GetMapping("/{workspaceId}/members")
+    public ResponseEntity<List<WorkspaceMemberResponse>> getMembers(
+            Authentication authentication,
+            @PathVariable String workspaceId) {
+
+        String cognitoUserId = authentication.getName();
+        List<WorkspaceMemberResponse> members = workspaceService.getMembers(cognitoUserId, workspaceId);
+        return ResponseEntity.ok(members);
+    }
+
+    /**
+     * 워크스페이스 멤버 삭제
+     * DELETE /api/workspaces/{workspaceId}/members/{memberId}
+     */
+    @DeleteMapping("/{workspaceId}/members/{memberId}")
+    public ResponseEntity<Void> removeMember(
+            Authentication authentication,
+            @PathVariable String workspaceId,
+            @PathVariable Long memberId) {
+
+        String cognitoUserId = authentication.getName();
+        workspaceService.removeMember(cognitoUserId, workspaceId, memberId);
+        return ResponseEntity.noContent().build();
     }
 
     /**
