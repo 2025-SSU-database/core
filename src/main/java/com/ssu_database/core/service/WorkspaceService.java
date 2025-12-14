@@ -48,4 +48,14 @@ public interface WorkspaceService {
      * 워크스페이스 정보 수정
      */
     WorkspaceResponse updateWorkspace(String cognitoUserId, String workspaceId, WorkspaceUpdateRequest request);
+
+    /**
+     * 워크스페이스 멤버 목록 조회
+     */
+    List<WorkspaceMemberResponse> getMembers(String cognitoUserId, String workspaceId);
+
+    /**
+     * 워크스페이스 멤버 삭제
+     */
+    void removeMember(String cognitoUserId, String workspaceId, Long memberId);
 }
