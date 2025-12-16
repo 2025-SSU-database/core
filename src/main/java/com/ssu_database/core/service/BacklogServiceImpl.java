@@ -1,9 +1,12 @@
 package com.ssu_database.core.service;
 
 import com.ssu_database.core.domain.Backlog;
+import com.ssu_database.core.domain.BacklogAssignee;
 import com.ssu_database.core.domain.Project;
 import com.ssu_database.core.domain.Sprint;
 import com.ssu_database.core.domain.User;
+import com.ssu_database.core.domain.WorkspaceMember;
+import com.ssu_database.core.dto.request.BacklogAssigneeRequest;
 import com.ssu_database.core.dto.request.BacklogCreateRequest;
 import com.ssu_database.core.dto.request.BacklogUpdateRequest;
 import com.ssu_database.core.dto.response.BacklogResponse;
@@ -11,9 +14,17 @@ import com.ssu_database.core.exception.BusinessException;
 import com.ssu_database.core.exception.ErrorCode;
 import com.ssu_database.core.exception.custom.AccessDeniedException;
 import com.ssu_database.core.exception.custom.EntityNotFoundException;
-import com.ssu_database.core.repository.*;
+import com.ssu_database.core.repository.BacklogAsigneeRepository;
+import com.ssu_database.core.repository.BacklogRepository;
+import com.ssu_database.core.repository.WorkspaceMemberRepository;
+import com.ssu_database.core.repository.WorkspaceRepository;
+import com.ssu_database.core.repository.ProjectRepository;
+import com.ssu_database.core.repository.SprintRepository;
+import com.ssu_database.core.repository.UserRepository;
+import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,6 +33,7 @@ import java.util.stream.Collectors;
 
 @Slf4j
 @Service
+@Primary
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class BacklogServiceImpl implements BacklogService {
@@ -29,227 +41,299 @@ public class BacklogServiceImpl implements BacklogService {
     private final BacklogRepository backlogRepository;
     private final UserRepository userRepository;
     private final SprintRepository sprintRepository;
-    private final ProjectMemberRepository projectMemberRepository;
+    private final WorkspaceMemberRepository workspaceMemberRepository;
+    private final WorkspaceRepository workspaceRepository;
+    private final ProjectRepository projectRepository;
+    private final BacklogAsigneeRepository backlogAsigneeRepository;
+    private final EntityManager entityManager;
 
     @Override
     @Transactional
-    public BacklogResponse create(String cognitoUserId, String workspaceId, Long projectId, Long sprintId, BacklogCreateRequest request) {
-        log.info("백로그 생성 요청: sprintId={}, title={}", sprintId, request.getTitle());
+    public BacklogResponse create(String cognitoUserId, String workspaceId, Long projectId, BacklogCreateRequest request) {
+        log.info("백로그 생성 요청: projectId={}, title={}, sprintId={}", projectId, request.getTitle(), request.getSprintId());
 
-        // 1. 요청자 조회
         User requestUser = findByCognitoUserIdInternal(cognitoUserId);
 
-        // 2. 스프린트 조회 및 계층 검증 (workspaceId, projectId, sprintId가 유효하고 연결되어 있는지)
-        Sprint sprint = findSprintAndCheckHierarchy(workspaceId, projectId, sprintId);
-        Project project = sprint.getProject(); //
+        // 워크스페이스 존재 여부 확인
+        workspaceRepository.findById(workspaceId)
+                .orElseThrow(() -> new EntityNotFoundException(ErrorCode.WORKSPACE_NOT_FOUND));
 
-        // 3. 권한 확인 (프로젝트 멤버인지)
+        Project project = findProjectAndCheckHierarchy(workspaceId, projectId);
         checkProjectMembership(requestUser, project);
 
-        // 4. 백로그 엔티티 생성
         Backlog backlog = Backlog.builder()
                 .title(request.getTitle())
                 .description(request.getDescription())
                 .priority(request.getPriority())
-                .assignedSprint(sprint)     // (nullable = false)
-                .project(project)           // (nullable = false)
-                .createdBy(requestUser)     // (nullable = false)
-                .status(Backlog.BacklogStatus.TODO) // (기본값)
+                .startDate(request.getStartDate())
+                .endDate(request.getEndDate())
+                .project(project)
+                .createdBy(requestUser)
+                .status(Backlog.BacklogStatus.TODO)
                 .build();
 
-        Backlog savedBacklog = backlogRepository.save(backlog);
-        log.info("백로그 생성 완료: backlogId={}, sprintId={}", savedBacklog.getId(), sprintId);
+        // 스프린트 할당 (선택적)
+        if (request.getSprintId() != null) {
+            Sprint sprint = sprintRepository.findById(request.getSprintId())
+                    .orElseThrow(() -> new EntityNotFoundException(ErrorCode.SPRINT_NOT_FOUND));
+            if (!sprint.getProject().getId().equals(projectId)) {
+                throw new BusinessException(ErrorCode.INVALID_INPUT_VALUE, "지정된 스프린트가 해당 프로젝트에 속하지 않습니다.");
+            }
+            backlog.assignSprint(sprint);
+        }
 
-        return BacklogResponse.from(savedBacklog);
+        Backlog saved = backlogRepository.save(backlog);
+        log.info("백로그 생성 완료: backlogId={}, projectId={}, sprintId={}", saved.getId(), projectId, request.getSprintId());
+        return BacklogResponse.from(saved);
     }
 
-    /**
-        특정 스프린트의 모든 백로그 조회
-     */
     @Override
-    public List<BacklogResponse> findAllBySprint(String cognitoUserId, String workspaceId, Long projectId, Long sprintId) {
-        log.debug("스프린트 백로그 목록 조회: sprintId={}", sprintId);
+    public List<BacklogResponse> findAll(String cognitoUserId, String workspaceId, Long projectId, Long sprintId) {
+        log.debug("백로그 목록 조회: projectId={}, sprintId={}", projectId, sprintId);
 
-        // 1. 요청자 조회
         User requestUser = findByCognitoUserIdInternal(cognitoUserId);
 
-        // 2. 스프린트 조회 및 계층 검증
-        Sprint sprint = findSprintAndCheckHierarchy(workspaceId, projectId, sprintId);
+        // 워크스페이스 존재 여부 확인
+        workspaceRepository.findById(workspaceId)
+                .orElseThrow(() -> new EntityNotFoundException(ErrorCode.WORKSPACE_NOT_FOUND));
 
-        // 3. 권한 확인 (프로젝트 멤버인지)
-        checkProjectMembership(requestUser, sprint.getProject());
+        Project project = findProjectAndCheckHierarchy(workspaceId, projectId);
+        checkProjectMembership(requestUser, project);
 
-        // 4. 백로그 조회
-        List<Backlog> backlogs = backlogRepository.findAllByAssignedSprintId(sprintId); //
+        List<Backlog> backlogs;
+        if (sprintId != null) {
+            // 스프린트 필터링
+            Sprint sprint = sprintRepository.findById(sprintId)
+                    .orElseThrow(() -> new EntityNotFoundException(ErrorCode.SPRINT_NOT_FOUND));
+            if (!sprint.getProject().getId().equals(projectId)) {
+                throw new EntityNotFoundException(ErrorCode.SPRINT_NOT_FOUND);
+            }
+            backlogs = backlogRepository.findAllByAssignedSprintId(sprintId);
+            log.debug("스프린트 {} 백로그 조회: {} 건", sprintId, backlogs.size());
+        } else {
+            // 프로젝트 전체 백로그 조회
+            backlogs = backlogRepository.findAllByProjectId(projectId);
+            log.debug("프로젝트 {} 전체 백로그 조회: {} 건", projectId, backlogs.size());
+        }
 
-        return backlogs.stream()
-                .map(BacklogResponse::from)
-                .collect(Collectors.toList());
+        return backlogs.stream().map(BacklogResponse::from).collect(Collectors.toList());
     }
 
-    /**
-     * 특정 백로그 상세 조회
-     */
     @Override
-    public BacklogResponse findById(String cognitoUserId, String workspaceId, Long projectId, Long sprintId, Long backlogId) {
-        log.debug("백로그 상세 조회: backlogId={}", backlogId);
+    public BacklogResponse findById(String cognitoUserId, String workspaceId, Long projectId, Long backlogId) {
+        log.debug("백로그 상세 조회: projectId={}, backlogId={}", projectId, backlogId);
 
-        // 1. 요청자 조회
         User requestUser = findByCognitoUserIdInternal(cognitoUserId);
 
-        // 2. 백로그 조회 및 전체 계층 검증 (workspace, project, sprint)
-        Backlog backlog = findBacklogAndCheckHierarchy(workspaceId, projectId, sprintId, backlogId);
+        // 워크스페이스 존재 여부 확인
+        workspaceRepository.findById(workspaceId)
+                .orElseThrow(() -> new EntityNotFoundException(ErrorCode.WORKSPACE_NOT_FOUND));
 
-        // 3. 권한 확인 (프로젝트 멤버인지)
-        checkProjectMembership(requestUser, backlog.getProject()); //
+        Backlog backlog = findBacklogAndCheckProjectHierarchy(workspaceId, projectId, backlogId);
+        checkProjectMembership(requestUser, backlog.getProject());
 
         return BacklogResponse.from(backlog);
     }
 
-    /**
-     * 백로그 상세 정보 수정 (이름, 설명, 우선순위, 상태)
-     */
     @Override
     @Transactional
-    public BacklogResponse updateDetails(String cognitoUserId, String workspaceId, Long projectId, Long sprintId, Long backlogId, BacklogUpdateRequest request) {
-        log.info("백로그 수정 요청: backlogId={}", backlogId);
+    public BacklogResponse update(String cognitoUserId, String workspaceId, Long projectId, Long backlogId, BacklogUpdateRequest request) {
+        log.info("백로그 수정 요청: projectId={}, backlogId={}", projectId, backlogId);
 
-        // 1. 요청자 조회
         User requestUser = findByCognitoUserIdInternal(cognitoUserId);
 
-        // 2. 백로그 조회 및 전체 계층 검증 (헬퍼 메소드 재사용)
-        Backlog backlog = findBacklogAndCheckHierarchy(workspaceId, projectId, sprintId, backlogId);
+        // 워크스페이스 존재 여부 확인
+        workspaceRepository.findById(workspaceId)
+                .orElseThrow(() -> new EntityNotFoundException(ErrorCode.WORKSPACE_NOT_FOUND));
 
-        // 3. 권한 확인 (프로젝트 멤버인지)
+        Backlog backlog = findBacklogAndCheckProjectHierarchy(workspaceId, projectId, backlogId);
         checkProjectMembership(requestUser, backlog.getProject());
 
-        // 4. 부분 업데이트 로직
-        if (request.getTitle() != null) {
-            backlog.setTitle(request.getTitle());
-        }
-        if (request.getDescription() != null) {
-            backlog.setDescription(request.getDescription());
-        }
-        if (request.getPriority() != null) {
-            backlog.setPriority(request.getPriority());
-        }
-        if (request.getStatus() != null) {
-            backlog.setStatus(request.getStatus());
+        if (request.getTitle() != null) backlog.setTitle(request.getTitle());
+        if (request.getDescription() != null) backlog.setDescription(request.getDescription());
+        if (request.getPriority() != null) backlog.setPriority(request.getPriority());
+        if (request.getStatus() != null) backlog.setStatus(request.getStatus());
+        if (request.getStartDate() != null) backlog.setStartDate(request.getStartDate());
+        if (request.getEndDate() != null) backlog.setEndDate(request.getEndDate());
+
+        // 스프린트 할당/해제 로직
+        if (request.getSprintId() != null) {
+            if (request.getSprintId() == 0) {
+                backlog.assignSprint(null);
+                log.info("백로그 스프린트 할당 해제: backlogId={}", backlogId);
+            } else {
+                Sprint sprint = sprintRepository.findById(request.getSprintId())
+                        .orElseThrow(() -> new EntityNotFoundException(ErrorCode.SPRINT_NOT_FOUND));
+
+                if (!sprint.getProject().getId().equals(projectId)) {
+                    throw new BusinessException(ErrorCode.INVALID_INPUT_VALUE, "해당 프로젝트의 스프린트만 할당할 수 있습니다.");
+                }
+
+                backlog.assignSprint(sprint);
+                log.info("백로그 스프린트 할당: backlogId={}, sprintId={}", backlogId, request.getSprintId());
+            }
         }
 
-        // @Transactional에 의해 자동 저장 (Dirty Checking)
         log.info("백로그 수정 완료: backlogId={}", backlogId);
-
         return BacklogResponse.from(backlog);
     }
 
-    /**
-     * 백로그 삭제
-     */
     @Override
     @Transactional
-    public void delete(String cognitoUserId, String workspaceId, Long projectId, Long sprintId, Long backlogId) {
-        log.info("백로그 삭제 요청: backlogId={}", backlogId);
+    public void delete(String cognitoUserId, String workspaceId, Long projectId, Long backlogId) {
+        log.info("백로그 삭제 요청: projectId={}, backlogId={}", projectId, backlogId);
 
-        // 1. 요청자 조회
         User requestUser = findByCognitoUserIdInternal(cognitoUserId);
 
-        // 2. 백로그 조회 및 전체 계층 검증 (헬퍼 메소드 재사용)
-        Backlog backlog = findBacklogAndCheckHierarchy(workspaceId, projectId, sprintId, backlogId);
+        // 워크스페이스 존재 여부 확인
+        workspaceRepository.findById(workspaceId)
+                .orElseThrow(() -> new EntityNotFoundException(ErrorCode.WORKSPACE_NOT_FOUND));
 
-        // 3. 권한 확인 (프로젝트 멤버인지)
-        checkProjectMembership(requestUser, backlog.getProject());
+        Backlog backlog = findBacklogAndCheckProjectHierarchy(workspaceId, projectId, backlogId);
 
-        // 4. 비즈니스 규칙: 진행 중(IN_PROGRESS, IN_REVIEW)인 백로그는 삭제 불가
-        Backlog.BacklogStatus status = backlog.getStatus(); //
+        // ADMIN 이상만 삭제 가능
+        checkWorkspaceRole(requestUser, workspaceId, WorkspaceMember.WorkspaceRole.ADMIN);
+
+        Backlog.BacklogStatus status = backlog.getStatus();
         if (status == Backlog.BacklogStatus.IN_PROGRESS || status == Backlog.BacklogStatus.IN_REVIEW) {
-            //  ErrorCode.java에 BACKLOG_IS_IN_PROGRESS (S006) 같은 코드가 필요할 수 있습니다.
             throw new BusinessException(ErrorCode.BACKLOG_CANNOT_DELETE_ACTIVE, "진행 중이거나 리뷰 중인 백로그는 삭제할 수 없습니다.");
         }
 
-        // 5. 삭제
-        backlogRepository.delete(backlog); //
+        backlogRepository.delete(backlog);
         log.info("백로그 삭제 완료: backlogId={}", backlogId);
     }
 
+    @Override
+    @Transactional
+    public BacklogResponse addAssignees(String cognitoUserId, String workspaceId, Long projectId, Long backlogId, BacklogAssigneeRequest request) {
+        log.info("백로그 담당자 추가 요청: projectId={}, backlogId={}, userIds={}", projectId, backlogId, request.getUserIds());
 
-    //----------헬퍼 메서드-----------
-    
-    // 사용자 조회 메서드
+        User requestUser = findByCognitoUserIdInternal(cognitoUserId);
+
+        // 워크스페이스 존재 여부 확인
+        workspaceRepository.findById(workspaceId)
+                .orElseThrow(() -> new EntityNotFoundException(ErrorCode.WORKSPACE_NOT_FOUND));
+
+        Backlog backlog = findBacklogAndCheckProjectHierarchy(workspaceId, projectId, backlogId);
+
+        // 권한 검증: ADMIN 이상만 담당자 추가 가능
+        checkWorkspaceRole(requestUser, workspaceId, WorkspaceMember.WorkspaceRole.ADMIN);
+
+        for (Long userId : request.getUserIds()) {
+            User assignee = userRepository.findById(userId)
+                    .orElseThrow(() -> new EntityNotFoundException(ErrorCode.USER_NOT_FOUND, "사용자를 찾을 수 없습니다: " + userId));
+
+            if (!workspaceMemberRepository.existsByUserIdAndWorkspaceId(assignee.getId(), workspaceId)) {
+                throw new BusinessException(ErrorCode.ACCESS_DENIED, "워크스페이스 멤버만 담당자로 추가할 수 있습니다: " + userId);
+            }
+
+            if (backlogAsigneeRepository.existsByBacklogAndUser(backlog, assignee)) {
+                log.warn("이미 담당자로 등록됨: userId={}", userId);
+                continue;
+            }
+
+            BacklogAssignee backlogAssignee = new BacklogAssignee(assignee, backlog);
+            backlogAsigneeRepository.save(backlogAssignee);
+            log.info("담당자 추가 완료: backlogId={}, userId={}", backlogId, userId);
+        }
+
+        Backlog updatedBacklog = backlogRepository.findById(backlogId)
+                .orElseThrow(() -> new EntityNotFoundException(ErrorCode.BACKLOG_NOT_FOUND));
+        return BacklogResponse.from(updatedBacklog);
+    }
+
+    @Override
+    @Transactional
+    public BacklogResponse removeAssignee(String cognitoUserId, String workspaceId, Long projectId, Long backlogId, Long userId) {
+        log.info("백로그 담당자 제거 요청: projectId={}, backlogId={}, userId={}", projectId, backlogId, userId);
+
+        User requestUser = findByCognitoUserIdInternal(cognitoUserId);
+
+        // 워크스페이스 존재 여부 확인
+        workspaceRepository.findById(workspaceId)
+                .orElseThrow(() -> new EntityNotFoundException(ErrorCode.WORKSPACE_NOT_FOUND));
+
+        Backlog backlog = findBacklogAndCheckProjectHierarchy(workspaceId, projectId, backlogId);
+
+        // 권한 검증: ADMIN 이상만 담당자 제거 가능
+        checkWorkspaceRole(requestUser, workspaceId, WorkspaceMember.WorkspaceRole.ADMIN);
+
+        User assignee = userRepository.findById(userId)
+                .orElseThrow(() -> new EntityNotFoundException(ErrorCode.USER_NOT_FOUND, "사용자를 찾을 수 없습니다: " + userId));
+
+        BacklogAssignee backlogAssignee = backlogAsigneeRepository.findByBacklogAndUser(backlog, assignee)
+                .orElseThrow(() -> new EntityNotFoundException(ErrorCode.BACKLOG_NOT_FOUND, "해당 사용자는 백로그의 담당자가 아닙니다."));
+
+        backlogAsigneeRepository.delete(backlogAssignee);
+        log.info("담당자 제거 완료: backlogId={}, userId={}", backlogId, userId);
+
+        entityManager.flush();
+        entityManager.refresh(backlog);
+
+        return BacklogResponse.from(backlog);
+    }
+
+    // === 헬퍼 메서드 ===
+
     private User findByCognitoUserIdInternal(String cognitoUserId) {
         return userRepository.findByCognitoUserId(cognitoUserId)
                 .orElseThrow(() -> new EntityNotFoundException(ErrorCode.USER_NOT_FOUND, "사용자 정보를 찾을 수 없습니다."));
     }
 
-    /**
-     * (SprintServiceImpl에서 가져옴)
-     * 스프린트를 조회하면서, 요청된 workspaceId 및 projectId와 일치하는지 검증
-     */
-    private Sprint findSprintAndCheckHierarchy(String workspaceId, Long projectId, Long sprintId) {
+    private Project findProjectAndCheckHierarchy(String workspaceId, Long projectId) {
+        // 1. 워크스페이스 존재 확인
+        workspaceRepository.findById(workspaceId)
+                .orElseThrow(() -> new EntityNotFoundException(ErrorCode.WORKSPACE_NOT_FOUND));
 
-        // 스프린트 조회
-        Sprint sprint = sprintRepository.findById(sprintId)
-                .orElseThrow(() -> new EntityNotFoundException(ErrorCode.SPRINT_NOT_FOUND));
+        // 2. 프로젝트 존재 확인
+        Project project = projectRepository.findById(projectId)
+                .orElseThrow(() -> new EntityNotFoundException(ErrorCode.PROJECT_NOT_FOUND));
 
-        Project project = sprint.getProject(); //
-
-        if (!project.getId().equals(projectId)) {
-            log.warn("프로젝트 ID 불일치: requestedProjectId={}, actualProjectId={}",
-                    projectId, project.getId());
-            throw new EntityNotFoundException(ErrorCode.PROJECT_NOT_FOUND); // 404로 응답
-        }
-
-        if (!project.getWorkspace().getId().equals(workspaceId)) { //
-            log.warn("워크스페이스 ID 불일치: requestedWorkspaceId={}, actualWorkspaceId={}",
-                    workspaceId, project.getWorkspace().getId());
-            throw new EntityNotFoundException(ErrorCode.WORKSPACE_NOT_FOUND); // 404로 응답
-        }
-        return sprint;
-    }
-
-    /**
-     * (SprintServiceImpl에서 가져옴)
-     * 요청자가 해당 프로젝트의 멤버인지 검증
-     */
-    private void checkProjectMembership(User user, Project project) {
-        // (ProjectMemberRepository에 existsByUserAndProjectAndLeftAtIsNull 필요)
-        if (!projectMemberRepository.existsByUserAndProjectAndLeftAtIsNull(user, project)) {
-            throw new AccessDeniedException(ErrorCode.ACCESS_DENIED, "이 프로젝트의 멤버가 아닙니다.");
-        }
-    }
-
-    /**
-
-     * 백로그를 조회하면서, 요청된 workspaceId/projectId/sprintId와 일치하는지 검증
-     */
-    private Backlog findBacklogAndCheckHierarchy(String workspaceId, Long projectId, Long sprintId, Long backlogId) {
-
-        // 1. 백로그 ID로 조회
-        Backlog backlog = backlogRepository.findById(backlogId) //
-                .orElseThrow(() -> new EntityNotFoundException(ErrorCode.BACKLOG_NOT_FOUND)); //
-
-        // 2. 스프린트 ID 검증
-        if (!backlog.getAssignedSprint().getId().equals(sprintId)) { //
-            log.warn("스프린트 ID 불일치: backlogId={}는 sprintId={} 소속이 아님 (요청: {})",
-                    backlogId, backlog.getAssignedSprint().getId(), sprintId);
-            throw new EntityNotFoundException(ErrorCode.SPRINT_NOT_FOUND);
-        }
-
-        // 3. 프로젝트 ID 검증
-        if (!backlog.getProject().getId().equals(projectId)) { //
-            log.warn("프로젝트 ID 불일치: backlogId={}는 projectId={} 소속이 아님 (요청: {})",
-                    backlogId, backlog.getProject().getId(), projectId);
+        // 3. 계층 구조 검증
+        if (!project.getWorkspace().getId().equals(workspaceId)) {
             throw new EntityNotFoundException(ErrorCode.PROJECT_NOT_FOUND);
         }
 
-        // 4. 워크스페이스 ID 검증
-        if (!backlog.getProject().getWorkspace().getId().equals(workspaceId)) { //
-            log.warn("워크스페이스 ID 불일치: backlogId={}는 workspaceId={} 소속이 아님 (요청: {})",
-                    backlogId, backlog.getProject().getWorkspace().getId(), workspaceId);
-            throw new EntityNotFoundException(ErrorCode.WORKSPACE_NOT_FOUND);
+        return project;
+    }
+
+    private Backlog findBacklogAndCheckProjectHierarchy(String workspaceId, Long projectId, Long backlogId) {
+        // 1. 워크스페이스 존재 확인
+        workspaceRepository.findById(workspaceId)
+                .orElseThrow(() -> new EntityNotFoundException(ErrorCode.WORKSPACE_NOT_FOUND));
+
+        // 2. 프로젝트 존재 확인
+        projectRepository.findById(projectId)
+                .orElseThrow(() -> new EntityNotFoundException(ErrorCode.PROJECT_NOT_FOUND));
+
+        // 3. 백로그 존재 확인
+        Backlog backlog = backlogRepository.findById(backlogId)
+                .orElseThrow(() -> new EntityNotFoundException(ErrorCode.BACKLOG_NOT_FOUND));
+
+        // 4. 계층 구조 검증
+        if (!backlog.getProject().getId().equals(projectId)) {
+            throw new EntityNotFoundException(ErrorCode.BACKLOG_NOT_FOUND);
+        }
+
+        if (!backlog.getProject().getWorkspace().getId().equals(workspaceId)) {
+            throw new EntityNotFoundException(ErrorCode.BACKLOG_NOT_FOUND);
         }
 
         return backlog;
     }
 
+    private void checkProjectMembership(User user, Project project) {
+        checkWorkspaceRole(user, project.getWorkspace().getId(), WorkspaceMember.WorkspaceRole.MEMBER);
+    }
+
+    private void checkWorkspaceRole(User user, String workspaceId, WorkspaceMember.WorkspaceRole requiredRole) {
+        WorkspaceMember member = workspaceMemberRepository.findByUserIdAndWorkspaceId(user.getId(), workspaceId)
+                .orElseThrow(() -> new AccessDeniedException(ErrorCode.WORKSPACE_ACCESS_DENIED, "워크스페이스 멤버가 아닙니다."));
+
+        // 역할 계층: OWNER(0) > ADMIN(1) > MEMBER(2)
+        if (member.getRole().ordinal() > requiredRole.ordinal()) {
+            throw new AccessDeniedException(ErrorCode.ACCESS_DENIED, "필요한 권한이 없습니다. (요구 역할: " + requiredRole + ")");
+        }
+    }
 }
+

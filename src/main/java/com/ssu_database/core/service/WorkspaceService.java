@@ -12,10 +12,6 @@ import java.util.List;
 
 public interface WorkspaceService {
 
-    /**
-     * 서브도메인 중복 체크
-     */
-    SubdomainCheckResponse checkSubdomainAvailability(String subdomain);
 
     /**
      * 워크스페이스 생성
@@ -26,11 +22,6 @@ public interface WorkspaceService {
      * 워크스페이스 ID로 조회
      */
     WorkspaceResponse findById(String workspaceId);
-
-    /**
-     * 서브도메인으로 워크스페이스 조회
-     */
-    WorkspaceResponse findBySubdomain(String subdomain);
 
     /**
      * 사용자가 속한 워크스페이스 목록 조회
@@ -57,4 +48,14 @@ public interface WorkspaceService {
      * 워크스페이스 정보 수정
      */
     WorkspaceResponse updateWorkspace(String cognitoUserId, String workspaceId, WorkspaceUpdateRequest request);
+
+    /**
+     * 워크스페이스 멤버 목록 조회
+     */
+    List<WorkspaceMemberResponse> getMembers(String cognitoUserId, String workspaceId);
+
+    /**
+     * 워크스페이스 멤버 삭제
+     */
+    void removeMember(String cognitoUserId, String workspaceId, Long memberId);
 }

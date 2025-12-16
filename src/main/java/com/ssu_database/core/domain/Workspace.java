@@ -9,8 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Entity
-@Table(name = "workspaces",
-        uniqueConstraints = @UniqueConstraint(columnNames = "subdomain"))
+@Table(name = "workspaces")
 @Getter @Setter
 @NoArgsConstructor
 @AllArgsConstructor
@@ -21,9 +20,6 @@ public class Workspace extends BaseTimeEntity {
     @Id
     @Column(length = 255)
     private String id;
-
-    @Column(nullable = false, unique = true, length = 100)
-    private String subdomain;
 
     @Column(nullable = false)
     private String name;

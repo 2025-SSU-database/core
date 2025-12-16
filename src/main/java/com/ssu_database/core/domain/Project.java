@@ -26,10 +26,6 @@ public class Project extends BaseTimeEntity {
     @JoinColumn(name = "workspace_id", nullable = false)
     private Workspace workspace;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "po_id", nullable = false)
-    private User productOwner;
-
     @Column(nullable = false)
     private String name;
 
@@ -44,6 +40,7 @@ public class Project extends BaseTimeEntity {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
+    @Builder.Default
     private ProjectStatus status = ProjectStatus.IN_PROGRESS;
 
     @OneToMany(mappedBy = "project")
@@ -56,11 +53,12 @@ public class Project extends BaseTimeEntity {
     private List<Backlog> backlogs = new ArrayList<>();
 
     @OneToMany(mappedBy = "project")
-    private List<ProjectDocument> projectDocuments = new ArrayList<>();
+    private List<DocumentProject> documentProjects = new ArrayList<>();
 
     public enum ProjectStatus {
         IN_PROGRESS, COMPLETED, CANCELLED
     }
+
     public void updateDetails(String name,
                               String description,
                               LocalDate startDate,

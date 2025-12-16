@@ -2,8 +2,8 @@ package com.ssu_database.core.controller;
 
 import com.ssu_database.core.dto.request.WorkspaceCreateRequest;
 import com.ssu_database.core.dto.request.WorkspaceInviteRequest;
+import com.ssu_database.core.dto.request.WorkspaceMemberUpdateRoleRequest;
 import com.ssu_database.core.dto.request.WorkspaceUpdateRequest;
-import com.ssu_database.core.dto.response.SubdomainCheckResponse;
 import com.ssu_database.core.dto.response.WorkspaceMemberResponse;
 import com.ssu_database.core.dto.response.WorkspaceResponse;
 import com.ssu_database.core.service.WorkspaceService;
@@ -23,21 +23,13 @@ public class WorkspaceController {
 
     private final WorkspaceService workspaceService;
 
-    /**
-     * 서브도메인 중복 체크
-     * GET /api/workspaces/check-subdomain?subdomain=myworkspace
-     */
-    @GetMapping("/check-subdomain")
-    public ResponseEntity<SubdomainCheckResponse> checkSubdomain(
-            @RequestParam String subdomain) {
-        return ResponseEntity.ok(workspaceService.checkSubdomainAvailability(subdomain));
-    }
+
 
     /**
      * 워크스페이스 생성
      * POST /api/workspaces
      *
-     * TODO: JWT 토큰에서 userId를 추출하도록 수정 필요
+     *
      * 현재는 임시로 요청 헤더에서 userId를 받음
      */
     @PostMapping
@@ -62,20 +54,10 @@ public class WorkspaceController {
     }
 
     /**
-     * 서브도메인으로 워크스페이스 조회
-     * GET /api/workspaces/subdomain/{subdomain}
-     */
-    @GetMapping("/subdomain/{subdomain}")
-    public ResponseEntity<WorkspaceResponse> getWorkspaceBySubdomain(
-            @PathVariable String subdomain) {
-        return ResponseEntity.ok(workspaceService.findBySubdomain(subdomain));
-    }
-
-    /**
      * 사용자가 속한 워크스페이스 목록 조회
      * GET /api/workspaces/my
      *
-     * TODO: JWT 토큰에서 userId를 추출하도록 수정 필요
+     *
      */
     @GetMapping("/my")
     public ResponseEntity<List<WorkspaceResponse>> getMyWorkspaces(
@@ -123,7 +105,52 @@ public class WorkspaceController {
 
         WorkspaceMemberResponse response = workspaceService.inviteMember(cognitoUserId, workspaceId, request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
 
+    /**
+     * 워크스페이스 멤버 목록 조회
+     * GET /api/workspaces/{workspaceId}/members
+     */
+    @GetMapping("/{workspaceId}/members")
+    public ResponseEntity<List<WorkspaceMemberResponse>> getMembers(
+            Authentication authentication,
+            @PathVariable String workspaceId) {
+
+        String cognitoUserId = authentication.getName();
+        List<WorkspaceMemberResponse> members = workspaceService.getMembers(cognitoUserId, workspaceId);
+        return ResponseEntity.ok(members);
+    }
+
+    /**
+     * 워크스페이스 멤버 삭제
+     * DELETE /api/workspaces/{workspaceId}/members/{memberId}
+     */
+    @DeleteMapping("/{workspaceId}/members/{memberId}")
+    public ResponseEntity<Void> removeMember(
+            Authentication authentication,
+            @PathVariable String workspaceId,
+            @PathVariable Long memberId) {
+
+        String cognitoUserId = authentication.getName();
+        workspaceService.removeMember(cognitoUserId, workspaceId, memberId);
+        return ResponseEntity.noContent().build();
+    }
+
+    /**
+     * 워크스페이스 멤버 권한 변경 (OWNER만 가능)
+     * PATCH /api/workspaces/{workspaceId}/members/{memberId}/role
+     */
+    @PatchMapping("/{workspaceId}/members/{memberId}/role")
+    public ResponseEntity<WorkspaceMemberResponse> updateMemberRole(
+            Authentication authentication,
+            @PathVariable String workspaceId,
+            @PathVariable Long memberId,
+            @Valid @RequestBody WorkspaceMemberUpdateRoleRequest request) {
+
+        String cognitoUserId = authentication.getName();
+
+        WorkspaceMemberResponse response = workspaceService.updateMemberRole(cognitoUserId, workspaceId, memberId, request);
+        return ResponseEntity.ok(response);
     }
 }
 

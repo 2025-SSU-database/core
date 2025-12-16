@@ -39,36 +39,20 @@ public class WorkspaceServiceImpl implements WorkspaceService {
     private final UserRepository userRepository;
 
     @Override
-    public SubdomainCheckResponse checkSubdomainAvailability(String subdomain) {
-        log.debug("서브도메인 중복 체크: subdomain={}", subdomain);
-        boolean exists = workspaceRepository.existsBySubdomain(subdomain);
-        if (exists) {
-            return SubdomainCheckResponse.unavailable(subdomain);
-        }
-        return SubdomainCheckResponse.available(subdomain);
-    }
-
-    @Override
     @Transactional
     public WorkspaceResponse create(String cognitoUserId, WorkspaceCreateRequest request) {
-        log.info("워크스페이스 생성 요청: cognitoUserId={}, subdomain={}", cognitoUserId, request.getSubdomain());
+        log.info("워크스페이스 생성 요청: cognitoUserId={}", cognitoUserId);
 
         //cognitoUserId로 User 조회
         User user = findByCognitoUserIdInternal(cognitoUserId);
 
-        if (workspaceRepository.existsBySubdomain(request.getSubdomain())) {
-            throw new DuplicateEntityException(ErrorCode.DUPLICATE_SUBDOMAIN);
-        }
-
         Workspace workspace = Workspace.builder()
                 .id(UUID.randomUUID().toString())
                 .name(request.getName())
-                .subdomain(request.getSubdomain())
                 .build();
 
         Workspace savedWorkspace = workspaceRepository.save(workspace);
-        log.info("워크스페이스 생성 완료: workspaceId={}, subdomain={}",
-                savedWorkspace.getId(), savedWorkspace.getSubdomain());
+        log.info("워크스페이스 생성 완료: workspaceId={}", savedWorkspace.getId());
 
         WorkspaceMember member = WorkspaceMember.builder()
                 .user(user) // 조회한 user 객체 사용
@@ -88,14 +72,6 @@ public class WorkspaceServiceImpl implements WorkspaceService {
     public WorkspaceResponse findById(String workspaceId) {
         log.debug("워크스페이스 조회: workspaceId={}", workspaceId);
         Workspace workspace = workspaceRepository.findById(workspaceId)
-                .orElseThrow(() -> new EntityNotFoundException(ErrorCode.WORKSPACE_NOT_FOUND));
-        return WorkspaceResponse.from(workspace);
-    }
-
-    @Override
-    public WorkspaceResponse findBySubdomain(String subdomain) {
-        log.debug("서브도메인으로 워크스페이스 조회: subdomain={}", subdomain);
-        Workspace workspace = workspaceRepository.findBySubdomain(subdomain)
                 .orElseThrow(() -> new EntityNotFoundException(ErrorCode.WORKSPACE_NOT_FOUND));
         return WorkspaceResponse.from(workspace);
     }
@@ -144,10 +120,20 @@ public class WorkspaceServiceImpl implements WorkspaceService {
     public WorkspaceMemberResponse updateMemberRole(String cognitoUserId, String workspaceId, Long memberId, WorkspaceMemberUpdateRoleRequest request) {
         log.info("워크스페이스 멤버 역할 변경 요청: cognitoUserId={}, workspaceId={}, targetMemberId={}", cognitoUserId, workspaceId, memberId);
 
-        // cognitoUserId로 요청자 조회
+        // 1. 요청자 조회
         User requestUser = findByCognitoUserIdInternal(cognitoUserId);
 
-        // 요청자가 OWNER인지 확인
+        // 2. 대상 멤버 존재 확인 (권한 검증 전에 먼저!)
+        WorkspaceMember targetMember = workspaceMemberRepository.findById(memberId)
+                .orElseThrow(() -> new EntityNotFoundException(ErrorCode.WORKSPACE_MEMBER_NOT_FOUND));
+
+        // 3. 대상 멤버가 이 워크스페이스 소속이 맞는지 확인
+        if (!targetMember.getWorkspace().getId().equals(workspaceId)) {
+            log.warn("멤버 역할 변경 실패: 대상 멤버(memberId={})가 해당 워크스페이스(workspaceId={}) 소속이 아님", memberId, workspaceId);
+            throw new EntityNotFoundException(ErrorCode.WORKSPACE_MEMBER_NOT_FOUND, "대상이 이 워크스페이스의 멤버가 아닙니다.");
+        }
+
+        // 4. 요청자가 OWNER인지 확인 (대상 멤버가 존재할 때만)
         WorkspaceMember requester = workspaceMemberRepository.findByUserIdAndWorkspaceId(requestUser.getId(), workspaceId)
                 .orElseThrow(() -> new AccessDeniedException(ErrorCode.WORKSPACE_ACCESS_DENIED));
 
@@ -156,22 +142,18 @@ public class WorkspaceServiceImpl implements WorkspaceService {
             throw new AccessDeniedException(ErrorCode.WORKSPACE_ACCESS_DENIED, "워크스페이스 OWNER만 역할을 변경할 수 있습니다.");
         }
 
-        // 3. 역할을 변경할 대상 멤버 조회
-        WorkspaceMember targetMember = workspaceMemberRepository.findById(memberId)
-                .orElseThrow(() -> new EntityNotFoundException(ErrorCode.WORKSPACE_MEMBER_NOT_FOUND));
-
-        // 4. (중요) 대상 멤버가 이 워크스페이스 소속이 맞는지 확인
-        if (!targetMember.getWorkspace().getId().equals(workspaceId)) {
-            log.warn("멤버 역할 변경 실패: 대상 멤버(memberId={})가 해당 워크스페이스(workspaceId={}) 소속이 아님", memberId, workspaceId);
-            throw new AccessDeniedException(ErrorCode.WORKSPACE_ACCESS_DENIED, "대상이 이 워크스페이스의 멤버가 아닙니다.");
-        }
-
-        // 5. (중요) OWNER의 역할은 변경할 수 없음
+        // 5. OWNER의 역할은 변경할 수 없음
         if (targetMember.getRole() == WorkspaceMember.WorkspaceRole.OWNER) {
             throw new AccessDeniedException(ErrorCode.ACCESS_DENIED, "워크스페이스 OWNER의 역할은 변경할 수 없습니다.");
         }
 
-        // 6. 역할 변경 (Dirty Checking으로 자동 UPDATE)
+        // 6. OWNER로 역할을 변경하려는 시도 방지
+        if (request.getRole() == WorkspaceMember.WorkspaceRole.OWNER) {
+            log.warn("멤버 역할 변경 실패: OWNER로 역할 변경 시도 - memberId={}", memberId);
+            throw new AccessDeniedException(ErrorCode.ACCESS_DENIED, "멤버를 OWNER로 변경할 수 없습니다. 워크스페이스에는 한 명의 OWNER만 존재할 수 있습니다.");
+        }
+
+        // 7. 역할 변경 (Dirty Checking으로 자동 UPDATE)
         targetMember.setRole(request.getRole());
         log.info("멤버 역할 변경 완료: targetMemberId={}가 {}로 변경됨", memberId, request.getRole().name());
 
@@ -264,6 +246,96 @@ public class WorkspaceServiceImpl implements WorkspaceService {
         return WorkspaceMemberResponse.from(savedMember);
     }
 
+    @Override
+    public List<WorkspaceMemberResponse> getMembers(String cognitoUserId, String workspaceId) {
+        log.info("워크스페이스 멤버 목록 조회 요청: cognitoUserId={}, workspaceId={}", cognitoUserId, workspaceId);
+
+        // 1. 요청자 검증
+        User requestUser = findByCognitoUserIdInternal(cognitoUserId);
+
+        // 2. 워크스페이스 검증
+        workspaceRepository.findById(workspaceId)
+                .orElseThrow(() -> new EntityNotFoundException(ErrorCode.WORKSPACE_NOT_FOUND));
+
+        // 3. 요청자가 워크스페이스 멤버인지 확인
+        workspaceMemberRepository
+                .findByUserIdAndWorkspaceId(requestUser.getId(), workspaceId)
+                .orElseThrow(() -> {
+                    log.warn("워크스페이스 멤버가 아닌 사용자의 멤버 목록 조회 시도: userId={}, workspaceId={}",
+                            requestUser.getId(), workspaceId);
+                    return new EntityNotFoundException(ErrorCode.WORKSPACE_MEMBER_NOT_FOUND);
+                });
+
+        // 4. 워크스페이스의 모든 멤버 조회 (leftAt이 null인 멤버만)
+        List<WorkspaceMember> members = workspaceMemberRepository.findByWorkspaceId(workspaceId)
+                .stream()
+                .filter(member -> member.getLeftAt() == null)
+                .collect(Collectors.toList());
+
+        log.info("워크스페이스 멤버 목록 조회 성공: workspaceId={}, memberCount={}", workspaceId, members.size());
+
+        return members.stream()
+                .map(WorkspaceMemberResponse::from)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    @Transactional
+    public void removeMember(String cognitoUserId, String workspaceId, Long memberId) {
+        log.info("워크스페이스 멤버 삭제 요청: cognitoUserId={}, workspaceId={}, memberId={}",
+                cognitoUserId, workspaceId, memberId);
+
+        // 1. 요청자 검증
+        User requestUser = findByCognitoUserIdInternal(cognitoUserId);
+
+        // 2. 워크스페이스 검증
+        workspaceRepository.findById(workspaceId)
+                .orElseThrow(() -> new EntityNotFoundException(ErrorCode.WORKSPACE_NOT_FOUND));
+
+        // 3. 삭제 대상 멤버 조회
+        WorkspaceMember targetMember = workspaceMemberRepository.findById(memberId)
+                .orElseThrow(() -> new EntityNotFoundException(ErrorCode.WORKSPACE_MEMBER_NOT_FOUND));
+
+        // 4. 대상 멤버가 해당 워크스페이스 소속인지 확인
+        if (!targetMember.getWorkspace().getId().equals(workspaceId)) {
+            log.warn("멤버 삭제 실패: 대상 멤버(memberId={})가 해당 워크스페이스(workspaceId={}) 소속이 아님",
+                    memberId, workspaceId);
+            throw new EntityNotFoundException(ErrorCode.WORKSPACE_MEMBER_NOT_FOUND,
+                    "대상이 이 워크스페이스의 멤버가 아닙니다.");
+        }
+
+        // 5. 요청자 권한 확인 (OWNER 또는 ADMIN만 삭제 가능)
+        WorkspaceMember requester = workspaceMemberRepository
+                .findByUserIdAndWorkspaceId(requestUser.getId(), workspaceId)
+                .orElseThrow(() -> new EntityNotFoundException(ErrorCode.WORKSPACE_MEMBER_NOT_FOUND));
+
+        if (requester.getRole() == WorkspaceMember.WorkspaceRole.MEMBER) {
+            log.warn("권한 없는 사용자의 멤버 삭제 시도: userId={}, role={}",
+                    requestUser.getId(), requester.getRole());
+            throw new AccessDeniedException(ErrorCode.WORKSPACE_PERMISSION_DENIED,
+                    "멤버 삭제 권한이 없습니다.");
+        }
+
+        // 6. OWNER는 삭제할 수 없음
+        if (targetMember.getRole() == WorkspaceMember.WorkspaceRole.OWNER) {
+            log.warn("OWNER 삭제 시도: memberId={}", memberId);
+            throw new AccessDeniedException(ErrorCode.WORKSPACE_PERMISSION_DENIED,
+                    "OWNER는 삭제할 수 없습니다.");
+        }
+
+        // 7. 자기 자신은 삭제할 수 없음
+        if (targetMember.getUser().getId().equals(requestUser.getId())) {
+            log.warn("자기 자신 삭제 시도: userId={}", requestUser.getId());
+            throw new AccessDeniedException(ErrorCode.WORKSPACE_PERMISSION_DENIED,
+                    "자기 자신은 삭제할 수 없습니다.");
+        }
+
+        // 8. 멤버 삭제 (leftAt 설정)
+        targetMember.setLeftAt(LocalDateTime.now());
+        workspaceMemberRepository.save(targetMember);
+
+        log.info("워크스페이스 멤버 삭제 완료: memberId={}, workspaceId={}", memberId, workspaceId);
+    }
 
     // --- 헬퍼 메소드 ---
     private User findByCognitoUserIdInternal(String cognitoUserId) {

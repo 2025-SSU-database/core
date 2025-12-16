@@ -10,7 +10,6 @@ public interface ProjectService {
 
     /**
      * 프로젝트 생성
-     * (요청한 유저가 PO를 프로젝트 멤버로 자동 등록)
      */
     ProjectResponse createProject(String cognitoUserId, String workspaceId, ProjectCreateRequest request);
 
@@ -29,8 +28,11 @@ public interface ProjectService {
      */
     ProjectResponse updateProject(String cognitoUserId, String workspaceId, Long projectId, ProjectUpdateRequest request);
 
+
     /**
      * 프로젝트 삭제
      */
     void deleteProject(String cognitoUserId, String workspaceId, Long projectId);
+
+
 }

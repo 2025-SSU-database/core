@@ -28,5 +28,8 @@ public class UserCreateRequest {
     private String avatarUrl;
 
     private String preferredLanguage;
+
+    @NotBlank(message = "서브도메인은 필수입니다.")
+    private String subdomain;
 }
 

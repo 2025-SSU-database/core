@@ -14,7 +14,7 @@ import com.ssu_database.core.exception.custom.EntityNotFoundException;
 import com.ssu_database.core.repository.ProjectRepository;
 import com.ssu_database.core.repository.SprintRepository;
 import com.ssu_database.core.repository.UserRepository;
-import com.ssu_database.core.repository.ProjectMemberRepository;
+import com.ssu_database.core.repository.WorkspaceRepository;
 import com.ssu_database.core.repository.WorkspaceMemberRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -34,7 +34,7 @@ public class SprintServiceImpl implements SprintService {
     private final SprintRepository sprintRepository;
     private final ProjectRepository projectRepository;
     private final UserRepository userRepository;
-    private final ProjectMemberRepository projectMemberRepository;
+    private final WorkspaceRepository workspaceRepository;
     private final WorkspaceMemberRepository workspaceMemberRepository;
 
     // TODO: (Backlog 파일 필요) BacklogRepository 주입
@@ -46,6 +46,10 @@ public class SprintServiceImpl implements SprintService {
 
         // 요청한 사용자 조회
         User requestUser = findByCognitoUserIdInternal(cognitoUserId);
+
+        // 워크스페이스 존재 여부 확인
+        workspaceRepository.findById(workspaceId)
+                .orElseThrow(() -> new EntityNotFoundException(ErrorCode.WORKSPACE_NOT_FOUND));
 
         // 헬퍼 메소드에서 workspaceId 검증 및 PO 권한 확인
         Project project = checkAdminOrPoPermission(requestUser, workspaceId, projectId);
@@ -74,8 +78,19 @@ public class SprintServiceImpl implements SprintService {
         // 요청한 사용자 조회
         User requestUser = findByCognitoUserIdInternal(cognitoUserId);
 
-        // 헬퍼 메소드에서 workspaceId 검증 및 멤버십 확인
-        checkAdminOrPoPermission(requestUser, workspaceId, projectId);
+        // 워크스페이스 존재 여부 확인
+        workspaceRepository.findById(workspaceId)
+                .orElseThrow(() -> new EntityNotFoundException(ErrorCode.WORKSPACE_NOT_FOUND));
+
+        // 프로젝트 검증
+        Project project = projectRepository.findById(projectId)
+                .orElseThrow(() -> new EntityNotFoundException(ErrorCode.PROJECT_NOT_FOUND));
+        if (!project.getWorkspace().getId().equals(workspaceId)) {
+            throw new EntityNotFoundException(ErrorCode.PROJECT_NOT_FOUND);
+        }
+
+        // 워크스페이스 역할 검증: MEMBER 이상 조회 가능
+        checkWorkspaceRole(requestUser, workspaceId, WorkspaceMember.WorkspaceRole.MEMBER);
 
         // 해당 프로젝트의 모든 스프린트 조회
         List<Sprint> sprints = sprintRepository.findAllByProjectId(projectId);
@@ -91,11 +106,16 @@ public class SprintServiceImpl implements SprintService {
         // 요청한 사용자 조회
         User requestUser = findByCognitoUserIdInternal(cognitoUserId);
 
-        // 헬퍼 메소드에서 workspaceId 검증 및 멤버십 확인
-        checkAdminOrPoPermission(requestUser, workspaceId, projectId);
+        // 워크스페이스 존재 여부 확인
+        workspaceRepository.findById(workspaceId)
+                .orElseThrow(() -> new EntityNotFoundException(ErrorCode.WORKSPACE_NOT_FOUND));
 
         // 헬퍼 메소드에서 workspaceId, projectId 검증 및 Sprint 조회
         Sprint sprint = findByIdAndCheckProject(workspaceId, projectId, sprintId);
+
+        // 워크스페이스 역할 검증: MEMBER 이상 조회 가능
+        checkWorkspaceRole(requestUser, workspaceId, WorkspaceMember.WorkspaceRole.MEMBER);
+
         return SprintResponse.from(sprint);
     }
 
@@ -107,11 +127,15 @@ public class SprintServiceImpl implements SprintService {
         // 요청한 사용자 조회
         User requestUser = findByCognitoUserIdInternal(cognitoUserId);
 
-        // 헬퍼 메소드에서 workspaceId 검증 및 PO 권한 확인
-        checkAdminOrPoPermission(requestUser, workspaceId, projectId);
+        // 워크스페이스 존재 여부 확인
+        workspaceRepository.findById(workspaceId)
+                .orElseThrow(() -> new EntityNotFoundException(ErrorCode.WORKSPACE_NOT_FOUND));
 
-        // 헬퍼 메소드에서 workspaceId, projectId 검증 및 Sprint 조회
+        // 스프린트 존재 확인 및 계층 구조 검증 (권한 검증 전에 먼저!)
         Sprint existingSprint = findByIdAndCheckProject(workspaceId, projectId, sprintId);
+
+        // 스프린트가 존재할 때만 권한 검증
+        checkAdminOrPoPermission(requestUser, workspaceId, projectId);
 
 
         // 1. 상태 기반 수정 제한
@@ -154,11 +178,15 @@ public class SprintServiceImpl implements SprintService {
 
         User requestUser = findByCognitoUserIdInternal(cognitoUserId);
 
-        // 헬퍼 메소드에서 workspaceId 검증 및 PO 권한 확인
-        checkAdminOrPoPermission(requestUser, workspaceId, projectId);
+        // 워크스페이스 존재 여부 확인
+        workspaceRepository.findById(workspaceId)
+                .orElseThrow(() -> new EntityNotFoundException(ErrorCode.WORKSPACE_NOT_FOUND));
 
-        // 헬퍼 메소드에서 workspaceId, projectId 검증 및 Sprint 조회
+        // 스프린트 존재 확인 및 계층 구조 검증 (권한 검증 전에 먼저!)
         Sprint sprint = findByIdAndCheckProject(workspaceId, projectId, sprintId);
+
+        // 스프린트가 존재할 때만 권한 검증
+        checkAdminOrPoPermission(requestUser, workspaceId, projectId);
 
         // 상태 기반 삭제 제한
         if (sprint.getStatus() == Sprint.SprintStatus.ACTIVE) {
@@ -189,53 +217,66 @@ public class SprintServiceImpl implements SprintService {
      * 스프린트를 조회하면서, 요청된 workspaceId 및 projectId와 일치하는지 검증
      */
     private Sprint findByIdAndCheckProject(String workspaceId, Long projectId, Long sprintId) {
+        // 1. 워크스페이스 존재 확인
+        workspaceRepository.findById(workspaceId)
+                .orElseThrow(() -> new EntityNotFoundException(ErrorCode.WORKSPACE_NOT_FOUND));
+
+        // 2. 프로젝트 존재 확인
+        projectRepository.findById(projectId)
+                .orElseThrow(() -> new EntityNotFoundException(ErrorCode.PROJECT_NOT_FOUND));
+
+        // 3. 스프린트 존재 확인
         Sprint sprint = sprintRepository.findById(sprintId)
                 .orElseThrow(() -> new EntityNotFoundException(ErrorCode.SPRINT_NOT_FOUND));
 
-        // 1. 요청된 projectId와 스프린트의 projectId가 일치하는지 확인
+        // 4. 요청된 projectId와 스프린트의 projectId가 일치하는지 확인
         if (!sprint.getProject().getId().equals(projectId)) {
             log.warn("프로젝트 ID 불일치: requestedProjectId={}, actualProjectId={}",
                     projectId, sprint.getProject().getId());
-            throw new EntityNotFoundException(ErrorCode.PROJECT_NOT_FOUND);
+            throw new EntityNotFoundException(ErrorCode.SPRINT_NOT_FOUND);
         }
 
-        // 2. 요청된 workspaceId와 스프린트의 (상위) workspaceId가 일치하는지 확인
+        // 5. 요청된 workspaceId와 스프린트의 (상위) workspaceId가 일치하는지 확인
         if (!sprint.getProject().getWorkspace().getId().equals(workspaceId)) {
             log.warn("워크스페이스 ID 불일치: requestedWorkspaceId={}, actualWorkspaceId={}",
                     workspaceId, sprint.getProject().getWorkspace().getId());
-            throw new EntityNotFoundException(ErrorCode.WORKSPACE_NOT_FOUND); // 404로 응답
+            throw new EntityNotFoundException(ErrorCode.SPRINT_NOT_FOUND); // 404로 응답
         }
         return sprint;
     }
 
-    // 프로젝트에 대한 Admin/Owner 또는 PO 권한 검증 헬퍼 메소드
+    // 프로젝트에 대한 Admin/Owner 권한 검증 헬퍼 메소드 (워크스페이스 역할 기반)
     private Project checkAdminOrPoPermission(User user, String workspaceId, Long projectId) {
+        // 1. 워크스페이스 존재 확인
+        workspaceRepository.findById(workspaceId)
+                .orElseThrow(() -> new EntityNotFoundException(ErrorCode.WORKSPACE_NOT_FOUND));
+
+        // 2. 프로젝트 존재 확인
         Project project = projectRepository.findById(projectId)
                 .orElseThrow(() -> new EntityNotFoundException(ErrorCode.PROJECT_NOT_FOUND));
 
-        // 1. 워크스페이스 소속 검증
+        // 3. 워크스페이스 소속 검증
         if (!project.getWorkspace().getId().equals(workspaceId)) {
             log.warn("워크스페이스 ID 불일치: requestedWorkspaceId={}, actualWorkspaceId={}",
                     workspaceId, project.getWorkspace().getId());
             throw new EntityNotFoundException(ErrorCode.PROJECT_NOT_FOUND); // 404로 응답
         }
 
-        // 2. (A) 프로젝트 PO(소유자)인지 검증
-        if (project.getProductOwner().getId().equals(user.getId())) {
-            return project; // PO이므로 통과
-        }
+        // 4. 워크스페이스 역할 검증: ADMIN 이상만 스프린트 CRUD 허용
+        checkWorkspaceRole(user, workspaceId, WorkspaceMember.WorkspaceRole.ADMIN);
 
-        // 3. (B) 워크스페이스 Admin/Owner인지 검증
-        WorkspaceMember member = workspaceMemberRepository.findByUserIdAndWorkspaceId(user.getId(), workspaceId)
-                .orElseThrow(() -> new AccessDeniedException(ErrorCode.WORKSPACE_ACCESS_DENIED));
-
-        if (member.getRole() == WorkspaceMember.WorkspaceRole.MEMBER) {
-            // PO도 아니고, 워크스페이스 멤버(MEMBER) 등급일 경우 권한 거부
-            throw new AccessDeniedException(ErrorCode.ACCESS_DENIED, "프로젝트 PO 또는 워크스페이스 관리자만 이 작업을 수행할 수 있습니다.");
-        }
-
-        // PO는 아니지만, 워크스페이스 Admin/Owner이므로 통과
         return project;
+    }
+
+    // 워크스페이스 역할 검증 헬퍼
+    private void checkWorkspaceRole(User user, String workspaceId, WorkspaceMember.WorkspaceRole requiredRole) {
+        WorkspaceMember member = workspaceMemberRepository.findByUserIdAndWorkspaceId(user.getId(), workspaceId)
+                .orElseThrow(() -> new AccessDeniedException(ErrorCode.WORKSPACE_ACCESS_DENIED, "워크스페이스 멤버가 아닙니다."));
+
+        // 역할 계층: OWNER(0) > ADMIN(1) > MEMBER(2)
+        if (member.getRole().ordinal() > requiredRole.ordinal()) {
+            throw new AccessDeniedException(ErrorCode.ACCESS_DENIED, "필요한 권한이 없습니다. (요구 역할: " + requiredRole + ")");
+        }
     }
 
 

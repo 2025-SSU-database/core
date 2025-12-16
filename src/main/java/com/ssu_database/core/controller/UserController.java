@@ -2,6 +2,7 @@ package com.ssu_database.core.controller;
 
 import com.ssu_database.core.dto.request.UserCreateRequest;
 import com.ssu_database.core.dto.request.UserUpdateRequest;
+import com.ssu_database.core.dto.response.SubdomainCheckResponse;
 import com.ssu_database.core.dto.response.UserResponse;
 import com.ssu_database.core.service.UserService;
 import jakarta.validation.Valid;
@@ -56,6 +57,16 @@ public class UserController {
         return ResponseEntity.ok(userService.findByName(name));
     }
 
+    /**
+     * 서브도메인 중복 체크
+     * GET /api/workspaces/check-subdomain?subdomain=myworkspace
+     */
+    @GetMapping("/check-subdomain")
+    public ResponseEntity<SubdomainCheckResponse> checkSubdomain(
+            @RequestParam String subdomain) {
+        return ResponseEntity.ok(userService.checkSubdomainAvailability(subdomain));
+    }
+
     // 사용자 생성
     @PostMapping
     public ResponseEntity<UserResponse> createUser(
@@ -68,6 +79,7 @@ public class UserController {
         UserCreateRequest updatedRequest = UserCreateRequest.builder()
                 .email(request.getEmail())
                 .name(request.getName())
+                .subdomain(request.getSubdomain())
                 .cognitoUserId(cognitoUserId)  // 헤더에서 추출한 값으로 덮어쓰기
                 .avatarUrl(request.getAvatarUrl())
                 .preferredLanguage(request.getPreferredLanguage())

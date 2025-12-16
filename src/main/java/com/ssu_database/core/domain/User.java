@@ -9,8 +9,11 @@ import java.util.List;
 import java.util.ArrayList;
 
 @Entity
-@Table(name = "users")
-@Getter @Setter
+@Table(name = "users",
+    uniqueConstraints = @UniqueConstraint(columnNames = "subdomain")
+)
+@Getter 
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
@@ -24,6 +27,9 @@ public class User extends BaseTimeEntity{
 
     @Column(name = "cognito_user_id", nullable = false, unique = true)
     private String cognitoUserId;
+
+    @Column(nullable = false, unique = true, length = 100)
+    private String subdomain;
 
     @Column(nullable = false, unique = true)
     private String email;
@@ -41,24 +47,31 @@ public class User extends BaseTimeEntity{
     @Builder.Default
     private List<WorkspaceMember> workspaceMembers = new ArrayList<>();
 
+    // 사용자가 속한 프로젝트 목록
     @OneToMany(mappedBy = "user")
     @Builder.Default
     private List<ProjectMember> projectMembers = new ArrayList<>();
-
-    @OneToMany(mappedBy = "productOwner")
-    @Builder.Default
-    private List<Project> ownedProjects = new ArrayList<>();
-
-    @OneToMany(mappedBy = "uploadedBy")
-    @Builder.Default
-    private List<ProjectDocument> uploadedDocuments = new ArrayList<>();
 
     @OneToMany(mappedBy = "user")
     @Builder.Default
     private List<ActivityLog> activityLogs = new ArrayList<>();
 
+    // 문서 참가자 목록
     @OneToMany(mappedBy = "user")
     @Builder.Default
     private List<DocumentParticipant> documentParticipants = new ArrayList<>();
+
+
+    // 백로그 담당자 목록
+    @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
+    @Builder.Default
+    private List<BacklogAssignee> assignments = new ArrayList<>();
+
+    // (참고) User에서 백로그 목록을 직접 가져오는 헬퍼 메서드
+    public List<Backlog> getAssignedBacklogs() {
+        return assignments.stream()
+                .map(BacklogAssignee::getBacklog)
+                .toList();
+    }
 
 }

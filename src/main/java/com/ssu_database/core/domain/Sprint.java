@@ -44,6 +44,7 @@ public class Sprint extends BaseTimeEntity {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
+    @Builder.Default
     private SprintStatus status = SprintStatus.PLANNED;
 
     private Byte progress;
@@ -51,11 +52,16 @@ public class Sprint extends BaseTimeEntity {
     @OneToMany(mappedBy = "assignedSprint")
     private List<Backlog> backlogs = new ArrayList<>();
 
-    @OneToMany(mappedBy = "sprint")
-    private List<Document> documents = new ArrayList<>();
-
     @OneToOne(mappedBy = "sprint")
     private SprintReview sprintReview;
+
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+            name = "sprint_documents", // 1. 생성될 중간 테이블의 이름
+            joinColumns = @JoinColumn(name = "sprint_id"),       // 2. 이 테이블(Sprint)을 참조하는 키
+            inverseJoinColumns = @JoinColumn(name = "document_id") // 3. 반대편 테이블(Document)을 참조하는 키
+    )
+    private List<Document> documents = new ArrayList<>();
 
 
     public enum SprintStatus {
